@@ -1,0 +1,4 @@
+The fonts in this folder are subsets of free fonts released under the SIL Open Font License 1.1
+(https://openfontlicense.org): Inter (Copyright The Inter Project Authors), Poppins (Copyright
+Indian Type Foundry) and Lora (Copyright The Lora Project Authors). They may be used, bundled and
+redistributed with this app under that licence.

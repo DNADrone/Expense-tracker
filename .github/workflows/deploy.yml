@@ -1,0 +1,71 @@
+name: Test and deploy
+
+# Every push to main: build, run the tests (Phases 0–4 gates), check the Excel export opens in
+# LibreOffice with no formula errors, then publish dist/ to GitHub Pages.
+# Pull requests run the checks without deploying.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        run: npm install --no-audit --no-fund
+      - name: Build and run the tests
+        run: npm test
+      - name: Install LibreOffice and openpyxl
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libreoffice-calc
+          python3 -m pip install --quiet openpyxl
+      - name: Excel export opens with no formula errors
+        run: npm run check:export
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - name: Write config.json from the repository variable
+        # Settings › Secrets and variables › Actions › Variables › ENTRA_CLIENT_ID
+        # (the Application (client) ID is not a secret: it is visible to anyone who opens the app).
+        env:
+          CLIENT_ID: ${{ vars.ENTRA_CLIENT_ID }}
+        run: |
+          if [ -n "$CLIENT_ID" ]; then
+            printf '{"clientId":"%s","redirectUri":""}\n' "$CLIENT_ID" > dist/config.json
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
