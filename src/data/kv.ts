@@ -43,3 +43,16 @@ export class IdbKV implements KV {
     return all.map(String).filter((k) => k.startsWith(prefix));
   }
 }
+
+/** Opens the on-device store. Where the browser refuses IndexedDB (some embedded or private views),
+ *  falls back to memory so the app still runs; `persistent` tells the app to warn about it. */
+export async function openStore(): Promise<{ kv: KV; persistent: boolean }> {
+  try {
+    const kv = new IdbKV();
+    await Promise.race([kv.keys(''), new Promise((_, reject) => setTimeout(() => reject(new Error('IndexedDB timed out')), 2000))]);
+    return { kv, persistent: true };
+  } catch (e) {
+    console.warn('IndexedDB unavailable, keeping data in memory only', e);
+    return { kv: new MemoryKV(), persistent: false };
+  }
+}

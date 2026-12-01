@@ -1,7 +1,7 @@
 // Start-up: load the phone's copy, finish any sign-in redirect, start syncing, and draw the first screen.
 
 import { hasSampleData } from './ui/sample.js';
-import { IdbKV } from './data/kv.js';
+import { openStore } from './data/kv.js';
 import { Repo } from './data/repo.js';
 import { Auth } from './sync/auth.js';
 import { GraphDrive } from './sync/drive.js';
@@ -28,14 +28,33 @@ async function loadConfig(): Promise<AppConfig> {
   } catch { return { clientId: '', redirectUri }; }
 }
 
+/** Some embedded views refuse web storage outright; give the app an in-memory stand-in so it still runs. */
+function ensureStorage(name: 'localStorage' | 'sessionStorage') {
+  try { const s = window[name]; s.setItem('et.probe', '1'); s.removeItem('et.probe'); return; } catch { /* refused */ }
+  const data = new Map<string, string>();
+  const mem = {
+    get length() { return data.size; },
+    key: (i: number) => [...data.keys()][i] ?? null,
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => { data.set(k, String(v)); },
+    removeItem: (k: string) => { data.delete(k); },
+    clear: () => data.clear(),
+  };
+  try { Object.defineProperty(window, name, { value: mem, configurable: true }); } catch (e) { console.warn(`Could not replace ${name}`, e); }
+}
+
 async function start() {
   const root = document.getElementById('app')!;
+  ensureStorage('localStorage');
+  ensureStorage('sessionStorage');
+  const framed = (() => { try { return window.top !== window.self; } catch { return true; } })();
   // ?today=2027-03-18 pins "today" for demos and screenshots (kept for this tab only).
   const pin = new URLSearchParams(location.search).get('today');
   if (pin && /^\d{4}-\d{2}-\d{2}$/.test(pin)) { sessionStorage.setItem('et.today', pin); history.replaceState(null, '', location.pathname + location.hash); }
 
   const config = await loadConfig();
-  const repo = new Repo(new IdbKV());
+  const store = await openStore();
+  const repo = new Repo(store.kv);
   await repo.load();
   // Sample data lives in 2027; before then, show it as of 18 Mar 2027 so the screens have something in them.
   if (!sessionStorage.getItem('et.today') && hasSampleData(repo) && new Date().getFullYear() < 2027) sessionStorage.setItem('et.today', '2027-03-18');
@@ -91,6 +110,8 @@ async function start() {
     }
   };
   if (navigator.onLine) void convertPending();
+  if (!store.persistent) app.toast("This browser view can't keep data: anything you enter will be gone when you close it", undefined, 12000);
+  else if (framed) app.toast('Preview inside Claude: no install, OneDrive, exchange rates or downloads here. Data stays on this device.', undefined, 10000);
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     try {
