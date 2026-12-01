@@ -20,8 +20,8 @@ export function exampleYear() {
   const doc = newYearFile(2027, 'GBP', T0, false);
   doc.openingSavings = 500000;
   doc.categories = [
-    cat('cat_rent', 'Rent', 'expense', 80000),
-    cat('cat_groceries', 'Groceries', 'expense', 30000),
+    cat('cat_rent', 'Rent', 'expense', null), // paid by a recurring payment, so not budgeted
+    cat('cat_groceries', 'Groceries', 'expense', 16000),
     cat('cat_eating_out', 'Eating out', 'expense', 10000),
     cat('cat_insurance', 'Insurance', 'expense', null),
     cat('cat_salary', 'Salary', 'income'),

@@ -88,7 +88,8 @@ export class App {
 
   toast(text: string, action?: { label: string; run: () => void }, ms = 5000) {
     document.querySelector('.snackbar')?.remove();
-    const bar = h('div', { class: 'snackbar', role: 'status' }, h('span', null, text),
+    // Shown at the top of the screen so it never covers the add button or the navigation; tap to dismiss.
+    const bar = h('div', { class: 'snackbar', role: 'status' }, h('span', { style: { flex: '1', cursor: 'pointer' }, onclick: () => bar.remove() }, text),
       action ? h('button', { type: 'button', onclick: () => { bar.remove(); action.run(); } }, action.label) : null);
     document.body.appendChild(bar);
     if (this.toastTimer) clearTimeout(this.toastTimer);

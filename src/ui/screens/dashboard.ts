@@ -34,12 +34,13 @@ export function dashboard(app: App) {
   const header = h('header', { class: alarm ? 'page-head alarm-band' : 'page-head' },
     h('div', null,
       h('p', { class: 'eyebrow' }, 'Dashboard'),
-      h('h1', null, monthName(month))),
-    h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' } },
+      h('h1', null, monthName(month)),
+      // Save status sits under the title, so it lines up the same with or without the alarm pill.
+      h('p', { class: 'save-status under-title ' + (alarm ? 'quiet' : status.cls) }, status.cls === '' ? icon(ICONS.check, 13, { 'stroke-width': 2.4 }) : null, status.text)),
+    (alarm || years.length > 1) ? h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' } },
       alarm ? h('span', { class: 'pill solid-danger' }, 'Spending above income') : null,
       years.length > 1 ? h('select', { class: 'input small', style: { width: 'auto', minHeight: '32px' }, 'aria-label': 'Year', onchange: (e: Event) => { app.ui.dashYear = Number((e.target as HTMLSelectElement).value); app.render(); } },
-        years.map((y) => h('option', { value: y, selected: y === selYear }, String(y)))) : null,
-      h('p', { class: 'save-status ' + (alarm ? 'quiet' : status.cls) }, status.cls === '' ? icon(ICONS.check, 14, { 'stroke-width': 2.4 }) : null, status.text)));
+        years.map((y) => h('option', { value: y, selected: y === selYear }, String(y)))) : null) : null);
 
   return [
     h('main', { class: alarm ? 'screen alarm' : 'screen' },
@@ -103,10 +104,11 @@ function warningCard(app: App, warnings: ReturnType<typeof monthWarnings>, month
 }
 
 function monthCard(app: App, month: string, totals: ReturnType<App['ledger']['monthTotals']>, budget: number, alarm: boolean, money: (v: number, w?: boolean) => string) {
-  const pct = budget ? Math.round(percent(totals.spent, budget)) : null;
+  const used = totals.budgetSpent;
+  const pct = budget ? Math.round(percent(used, budget)) : null;
   const saved = totals.income - totals.spent;
   const rate = totals.income ? (saved / totals.income) * 100 : null;
-  const over = budget ? Math.max(0, totals.spent - budget) : 0;
+  const over = budget ? Math.max(0, used - budget) : 0;
   return h('section', { class: alarm ? 'card alarm-border' : 'card', 'aria-label': 'This month' },
     h('div', null,
       h('div', { class: 'row-sub', style: { display: 'flex', justifyContent: 'space-between' } },
@@ -116,6 +118,7 @@ function monthCard(app: App, month: string, totals: ReturnType<App['ledger']['mo
     budget ? h('div', { class: 'track thick', role: 'img', 'aria-label': `${pct}% of budget used` },
       over ? [h('span', { style: { flex: String(budget) } }), h('span', { class: 'danger', style: { flex: String(over) } })]
         : h('span', { style: { width: `${Math.min(100, pct ?? 0)}%` } })) : null,
+    budget ? h('p', { class: 'tiny muted', style: { margin: '-4px 0 0' } }, `${money(used)} of it counts towards the budget · recurring payments don't`) : null,
     h('div', { class: 'stat-grid' },
       stat('Income', money(totals.income, true), false, totals.scheduledIncome > totals.income ? `${money(totals.scheduledIncome - totals.income, true)} due` : null),
       stat('Saved', money(saved), saved < 0),
@@ -155,9 +158,9 @@ function projectionCard(app: App, month: string, alarm: boolean, money: (v: numb
   const today = Number(app.today().slice(8, 10));
   return h('section', { class: 'card', 'aria-label': 'This month against projection' },
     h('h2', null, isCur ? `${monthName(month).split(' ')[0]} so far vs projection` : `${monthName(month)} spending`),
-    lineLegend({ projected: isCur && p.available, budget: line.budget > 0, income: alarm, spentColor: alarm ? 'var(--danger)' : undefined }),
+    lineLegend({ projected: isCur && p.available, budget: line.budgetLine > 0, income: alarm, spentColor: alarm ? 'var(--danger)' : undefined }),
     spendingLineChart({
-      D: line.D, cumulative: line.cumulative, projectedEnd: isCur && p.available ? p.monthEnd : null, budget: line.budget, income: alarm ? incomeBasis : null,
+      D: line.D, cumulative: line.cumulative, projectedEnd: isCur && p.available ? p.monthEnd : null, budget: line.budgetLine, income: alarm ? incomeBasis : null,
       currency: ledger.currencyFor(year), monthShort: monthShort(month), todayDay: isCur ? today : null,
       spentColor: alarm ? 'var(--danger)' : undefined, spentTint: alarm ? 'var(--danger-bg)' : undefined,
       label: `Spending in ${monthName(month)}: ${money(totals.spent)} so far${isCur && p.available ? `, projected ${money(p.monthEnd)} by ${daysInMonth(month)} ${monthShort(month)}` : ''}`,
@@ -211,8 +214,7 @@ function categoriesCard(app: App, month: string, money: (v: number, w?: boolean)
   const top = cats[0].amount || 1;
   const year = yearOf(month);
   const budgets = new Map(ledger.categoriesFor(year, { includeArchived: true }).map((c) => [c.id, c.monthlyBudget]));
-  const fixedOnly = new Map<string, boolean>();
-  for (const e of ledger.monthTotals(month).entries) if (e.type === 'expense' && !e.scheduled) fixedOnly.set(e.categoryId, (fixedOnly.get(e.categoryId) ?? true) && e.fixed);
+  const counted = ledger.budgetSpentByCategory(month);
   return h('section', { class: 'card', 'aria-label': 'Spending by category' },
     h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '-6px -8px -6px 0' } },
       h('h2', null, expanded ? 'All categories' : 'Top categories'),
@@ -220,7 +222,7 @@ function categoriesCard(app: App, month: string, money: (v: number, w?: boolean)
         expanded ? 'Show less' : `Show all ${cats.length}`, icon(ICONS.down, 18, { style: expanded ? 'transform: rotate(180deg)' : null })) : null),
     h('div', { style: { display: 'flex', flexDirection: 'column', gap: '9px' } },
       shown.map((c) => {
-        const st = categoryState(c.amount, budgets.get(c.categoryId) ?? null, app.repo.prefs.warnAt, fixedOnly.get(c.categoryId));
+        const st = categoryState(counted.get(c.categoryId) ?? 0, budgets.get(c.categoryId) ?? null, app.repo.prefs.warnAt);
         return h('div', null,
           h('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' } }, h('span', null, c.name), h('span', { class: 'amount' }, money(c.amount))),
           h('div', { class: 'track', style: { marginTop: '4px', height: '6px' } }, h('span', { class: st === 'over' ? 'danger' : st === 'close' ? 'warn' : '', style: { width: `${Math.max(2, Math.round((c.amount / top) * 100))}%` } })));

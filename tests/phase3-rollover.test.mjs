@@ -20,7 +20,8 @@ test('next year carries categories, budgets and active recurring payments, not e
   assert.equal(next.year, 2028);
   assert.deepEqual(next.recurring.map((r) => r.id).sort(), ['rec_loan', 'rec_rent', 'rec_salary']);
   assert.ok(!next.categories.some((c) => c.id === 'cat_old'));
-  assert.equal(next.categories.find((c) => c.id === 'cat_rent').monthlyBudget, 80000);
+  assert.equal(next.categories.find((c) => c.id === 'cat_groceries').monthlyBudget, 16000);
+  assert.equal(next.categories.find((c) => c.id === 'cat_rent').monthlyBudget, null);
   assert.equal(next.transactions.length, 0);
 });
 

@@ -12,6 +12,9 @@ export interface MonthLine {
   total: number;
   projectedEnd: number | null;
   budget: number;
+  budgetLine: number;
+  budgetSpent: number;
+  budgetEnd: number;
   isCurrent: boolean;
   topCategories: { name: string; amount: number }[];
 }
@@ -34,25 +37,35 @@ export function monthLine(ledger: Ledger, month: string): MonthLine {
   const p = isCurrent ? projectMonth(ledger, month) : null;
   return {
     month, D, cumulative, total: totals.spent, projectedEnd: p && p.available ? p.monthEnd : null,
-    budget: ledger.totalBudget(yearOf(month)), isCurrent,
+    budget: ledger.totalBudget(yearOf(month)),
+    /** Where the budget line sits on a chart of all spending: the budget plus the month's recurring payments. */
+    budgetLine: ledger.totalBudget(yearOf(month)) > 0 ? ledger.totalBudget(yearOf(month)) + totals.recurringTotal : 0,
+    budgetSpent: totals.budgetSpent, budgetEnd: p ? p.budgetEnd : totals.budgetSpent, isCurrent,
     topCategories: ledger.byCategory(month).filter((c) => c.type === 'expense').map((c) => ({ name: c.name, amount: c.amount })),
   };
 }
 
 export type PeriodKind = 'actual' | 'partial' | 'projected';
-export interface Period { label: string; title: string; spent: number; income: number; kind: PeriodKind; }
+export interface Period {
+  label: string; title: string;
+  /** Actual plus projected spending for the period. */
+  spent: number;
+  /** The part of `spent` that has already happened (the rest is projected). */
+  actual: number;
+  income: number; kind: PeriodKind;
+}
 
 /** Spending against income per month for a year. */
 export function monthlyPeriods(ledger: Ledger, year: number): Period[] {
   return monthsOfYear(year).map((m) => {
     const t = ledger.monthTotals(m);
-    if (ledger.isPast(m)) return { label: m, title: `${monthLong(m)} ${year}`, spent: t.spent, income: t.income, kind: 'actual' as const };
+    if (ledger.isPast(m)) return { label: m, title: `${monthLong(m)} ${year}`, spent: t.spent, actual: t.spent, income: t.income, kind: 'actual' as const };
     if (ledger.isCurrent(m)) {
       const p = projectMonth(ledger, m);
-      return { label: m, title: `${monthLong(m)} ${year}`, spent: Math.max(p.monthEnd, t.spent), income: expectedIncome(ledger, m), kind: 'partial' as const };
+      return { label: m, title: `${monthLong(m)} ${year}`, spent: Math.max(p.monthEnd, t.spent), actual: t.spent, income: expectedIncome(ledger, m), kind: 'partial' as const };
     }
     const hist = variableHistory(ledger, monthOf(ledger.today) > m ? m : monthOf(ledger.today));
-    return { label: m, title: `${monthLong(m)} ${year}`, spent: Math.round(t.scheduledKnown + hist.avg), income: expectedIncome(ledger, m), kind: 'projected' as const };
+    return { label: m, title: `${monthLong(m)} ${year}`, spent: Math.round(t.scheduledKnown + hist.avg), actual: 0, income: expectedIncome(ledger, m), kind: 'projected' as const };
   });
 }
 
@@ -89,10 +102,14 @@ export function weeklyPeriods(ledger: Ledger, year: number): Period[] {
     }
   }
   return weeksOfYear(year).map((w, i) => {
-    let spent = 0, income = 0;
-    for (const day of w.days) { spent += spendDay.get(day) ?? 0; income += incomeDay.get(day) ?? 0; }
+    let spent = 0, income = 0, actual = 0;
+    for (const day of w.days) {
+      const v = spendDay.get(day) ?? 0;
+      spent += v; income += incomeDay.get(day) ?? 0;
+      if (day <= today) actual += v; // days still to come are projection
+    }
     const kind: PeriodKind = w.end <= today ? 'actual' : w.start <= today ? 'partial' : 'projected';
-    return { label: w.start, title: `Week ${i + 1} · ${dayShort(w.start)} – ${dayShort(w.end)}`, spent: Math.round(spent), income: Math.round(income), kind };
+    return { label: w.start, title: `Week ${i + 1} · ${dayShort(w.start)} – ${dayShort(w.end)}`, spent: Math.round(spent), actual: Math.round(actual), income: Math.round(income), kind };
   });
 }
 

@@ -157,8 +157,8 @@ function chartsTab(app: App): Child {
   const totals = ledger.monthTotals(month);
   const statusText = line.isCurrent
     ? (line.projectedEnd !== null ? `Projected ${money(line.projectedEnd, true)}` : 'This month')
-    : budget ? (totals.spent > budget ? `${money(totals.spent - budget)} over budget` : `${money(budget - totals.spent)} under budget`) : 'No budget set';
-  const statusClass = line.isCurrent ? (line.projectedEnd !== null && budget && line.projectedEnd > budget ? 'warn' : 'good') : budget && totals.spent > budget ? 'warn' : 'good';
+    : budget ? (line.budgetSpent > budget ? `${money(line.budgetSpent - budget)} over budget` : `${money(budget - line.budgetSpent)} under budget`) : 'No budget set';
+  const statusClass = line.isCurrent ? (line.projectedEnd !== null && budget && line.budgetEnd > budget ? 'warn' : 'good') : budget && line.budgetSpent > budget ? 'warn' : 'good';
   const topAmount = line.topCategories[0]?.amount || 1;
 
   const freq = (app.ui.chartFreq as 'weekly' | 'monthly' | undefined) ?? 'monthly';
@@ -185,7 +185,7 @@ function chartsTab(app: App): Child {
         h('div', { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' } },
           h('p', { class: 'mid-number', style: { fontSize: '1.625rem' } }, money(totals.spent)), h('span', { class: `pill ${statusClass}` }, statusText)),
         lineLegend({ projected: line.isCurrent && line.projectedEnd !== null, budget: budget > 0, income: false }),
-        spendingLineChart({ D: line.D, cumulative: line.cumulative, projectedEnd: line.projectedEnd, budget, currency: cur, monthShort: monthShort(month), todayDay: line.isCurrent ? Number(app.today().slice(8, 10)) : null, label: `Spending in ${monthName(month)}: ${money(totals.spent)}` }),
+        spendingLineChart({ D: line.D, cumulative: line.cumulative, projectedEnd: line.projectedEnd, budget: line.budgetLine, currency: cur, monthShort: monthShort(month), todayDay: line.isCurrent ? Number(app.today().slice(8, 10)) : null, label: `Spending in ${monthName(month)}: ${money(totals.spent)}` }),
         line.topCategories.length ? h('div', { style: { borderTop: '1px solid var(--divider)', paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '9px' } },
           h('h3', null, 'Top categories'),
           line.topCategories.slice(0, 5).map((c) => h('div', { class: 'small' },
@@ -206,20 +206,30 @@ function chartsTab(app: App): Child {
             h('div', { class: 'bars' },
               h('div', { class: 'ref light', style: { bottom: '50px' } }), h('div', { class: 'ref', style: { bottom: '100px' } }),
               periods.map((p, i) => {
+                // One stacked bar per period (1px = 1% of income, capped at 120%): actual spending solid at the bottom,
+                // projected spending striped on top of it, and anything above 100% of income in red. Nothing hides anything else.
                 const pc = pctOf(p);
-                const height = pc === null ? (p.spent > 0 ? 120 : 0) : Math.min(120, Math.round(pc));
-                const color = p.kind === 'projected' ? 'var(--accent-soft)' : pc !== null && pc > 100 ? 'var(--warn)' : pc === null && p.spent > 0 ? 'var(--warn)' : 'var(--accent)';
+                const tot = pc === null ? (p.spent > 0 ? 120 : 0) : Math.min(120, pc);
+                const act = pc === null ? (p.actual > 0 ? (p.actual / p.spent) * 120 : 0) : Math.min(120, (p.actual / p.income) * 100);
+                const limit = pc === null ? 0 : 100;
+                const segs = [
+                  { cls: 'act', h: Math.min(act, limit) },
+                  { cls: 'proj', h: Math.max(0, Math.min(tot, limit) - act) },
+                  { cls: 'over', h: Math.max(0, act - limit) },
+                  { cls: 'over proj', h: Math.max(0, tot - Math.max(act, limit)) },
+                ].filter((x) => x.h >= 0.5);
                 return h('button', { type: 'button', 'aria-pressed': i === selIdx ? 'true' : 'false', style: { padding: freq === 'weekly' ? '0 0.5px' : '0 4px' },
-                  'aria-label': `${p.title}: ${pc === null ? 'no income' : Math.round(pc) + '% of income'}${p.kind === 'projected' ? ', projected' : ''}`,
-                  onclick: () => { app.ui[selKey] = i; app.render(); } }, h('span', { style: { height: `${height}px`, background: color } }));
+                  'aria-label': `${p.title}: ${pc === null ? 'no income' : Math.round(pc) + '% of income'}${p.kind === 'projected' ? ', projected' : p.kind === 'partial' ? ', partly projected' : ''}`,
+                  onclick: () => { app.ui[selKey] = i; app.render(); } },
+                  h('span', { class: 'stack' }, segs.map((x) => h('i', { class: x.cls, style: { height: `${x.h.toFixed(1)}px` } }))));
               })),
             h('div', { class: 'axis-labels', 'aria-hidden': 'true' }, ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'].map((l) => h('span', null, l))))),
         h('div', { class: 'legend' },
-          h('span', null, h('i', { style: { background: 'var(--accent)' } }), 'Actual'), h('span', null, h('i', { style: { background: 'var(--accent-soft)' } }), 'Projected'), h('span', null, h('i', { style: { background: 'var(--warn)' } }), 'Over 100%')),
+          h('span', null, h('i', { class: 'key act' }), 'Actual'), h('span', null, h('i', { class: 'key proj' }), 'Projected'), h('span', null, h('i', { class: 'key over' }), 'Over 100%')),
         sel ? h('div', { role: 'status', style: { background: 'var(--segment)', borderRadius: '12px', padding: '10px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' } },
           h('div', { style: { minWidth: '0' } }, h('p', { style: { margin: 0, fontSize: '0.875rem', fontWeight: '600' } }, sel.title),
             h('p', { class: 'small muted', style: { margin: '2px 0 0' } }, `${formatMoney(sel.spent, ycur)}${sel.kind === 'projected' ? ' projected' : sel.kind === 'partial' ? ' incl. projection' : ' spent'}${sel.income ? ` of ${formatMoney(sel.income, ycur)} income` : ' · no income'}`)),
-          h('span', { style: { fontSize: '0.9375rem', fontWeight: '700', color: (pctOf(sel) ?? 0) > 100 ? 'var(--warn)' : 'var(--text)', whiteSpace: 'nowrap' } }, pctOf(sel) === null ? '–' : `${Math.round(pctOf(sel)!)}%`)) : null,
+          h('span', { style: { fontSize: '0.9375rem', fontWeight: '700', color: (pctOf(sel) ?? 0) > 100 ? 'var(--danger)' : 'var(--text)', whiteSpace: 'nowrap' } }, pctOf(sel) === null ? '–' : `${Math.round(pctOf(sel)!)}%`)) : null,
         h('div', { style: { borderTop: '1px solid var(--divider)', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '8px' } },
           h('div', { class: 'small', style: { display: 'flex', justifyContent: 'space-between' } }, h('strong', null, 'Year to date'), h('span', { class: 'muted' }, `${formatMoney(split.spent, ycur, { whole: true })} of ${formatMoney(split.income, ycur, { whole: true })} earned`)),
           split.income > 0 ? [

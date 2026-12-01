@@ -13,7 +13,7 @@ export async function loadSampleData(repo: Repo, today: string): Promise<string>
   const pretendToday = compareMonth(monthOf(today), `${year}-01`) >= 0 ? today : `${year}-03-18`;
   const at = new Date().toISOString();
   const doc = repo.docs.get(year) ?? newYearFile(year, 'GBP', at);
-  const budgets: Record<string, number> = { Rent: 78500, Groceries: 25000, 'Eating out': 12000, Transport: 15000, 'Gym & fitness': 6000, Shopping: 10000, 'Phone & internet': 1000, Subscriptions: 1500, 'Family support': 25000, Other: 9000 };
+  const budgets: Record<string, number> = { Groceries: 25000, 'Eating out': 12000, Transport: 15000, Shopping: 10000, Other: 9000 };
   const categories: Category[] = doc.categories.map((c) => (budgets[c.name] !== undefined && !c.monthlyBudget ? { ...c, monthlyBudget: budgets[c.name], updatedAt: at } : c));
   const id = (name: string) => categories.find((c) => c.name === name)?.id ?? categories[0].id;
   const rec = (description: string, cat: string, amount: number, day: number, start = `${year}-01`, extra: Partial<Recurring> = {}): Recurring => ({

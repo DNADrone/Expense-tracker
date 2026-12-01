@@ -57,26 +57,27 @@ export function monthWarnings(ledger: Ledger, month: string, opts: WarningOption
       short: 'Spending above income',
     });
   }
+  const bs = totals.budgetSpent;
   if (budget > 0) {
-    if (totals.spent > budget) {
+    if (bs > budget) {
       out.push({
         key: 'overBudget', kind: 'overBudget', severity: 'red', rank: 90,
-        title: `${money(totals.spent - budget)} over your monthly budget`,
-        detail: `${money(totals.spent)} of ${money(budget)} (${Math.round((totals.spent / budget) * 100)}%).`,
+        title: `${money(bs - budget)} over your monthly budget`,
+        detail: `${money(bs)} of ${money(budget)} (${Math.round((bs / budget) * 100)}%), not counting recurring payments.`,
         short: 'over budget',
       });
-    } else if (totals.spent >= (budget * opts.warnAt) / 100) {
+    } else if (bs >= (budget * opts.warnAt) / 100) {
       out.push({
         key: 'closeBudget', kind: 'closeBudget', severity: 'amber', rank: 60,
         title: 'Close to your monthly budget',
-        detail: `${money(totals.spent)} of ${money(budget)} (${Math.round((totals.spent / budget) * 100)}%)${past ? '' : ` with ${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}.`,
+        detail: `${money(bs)} of ${money(budget)} (${Math.round((bs / budget) * 100)}%)${past ? '' : ` with ${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}.`,
         short: 'close to budget',
       });
     }
   }
   const spentByCat = new Map<string, { amount: number; allFixed: boolean }>();
   for (const e of totals.entries) {
-    if (e.type !== 'expense' || e.amount === null || e.scheduled) continue;
+    if (e.type !== 'expense' || e.amount === null || e.scheduled || e.source === 'rec') continue;
     const cur2 = spentByCat.get(e.categoryId) ?? { amount: 0, allFixed: true };
     cur2.amount += e.amount; cur2.allFixed = cur2.allFixed && e.fixed; spentByCat.set(e.categoryId, cur2);
   }
@@ -110,11 +111,11 @@ export function monthWarnings(ledger: Ledger, month: string, opts: WarningOption
           short: 'on track to pass income',
         });
       }
-      if (budget > 0 && !out.some((w) => w.kind === 'overBudget') && p.monthEnd > budget) {
+      if (budget > 0 && !out.some((w) => w.kind === 'overBudget') && p.budgetEnd > budget) {
         out.push({
           key: 'earlyBudget', kind: 'earlyBudget', severity: 'amber', rank: 55,
           title: 'On track to go over budget',
-          detail: `Projected ${money(p.monthEnd)} against a ${money(budget)} budget.`,
+          detail: `Projected ${money(p.budgetEnd)} against a ${money(budget)} budget, not counting recurring payments.`,
           short: 'on track to go over',
         });
       }
@@ -132,7 +133,7 @@ export function crossingMessage(before: Ledger, after: Ledger, month: string, ca
   const year = yearOf(month);
   const c = after.categoriesFor(year, { includeArchived: true }).find((x) => x.id === categoryId);
   if (!c || c.type !== 'expense' || !c.monthlyBudget) return null;
-  const spentIn = (l: Ledger) => l.byCategory(month).find((x) => x.categoryId === categoryId)?.amount ?? 0;
+  const spentIn = (l: Ledger) => l.budgetSpentByCategory(month).get(categoryId) ?? 0;
   const b = spentIn(before), a = spentIn(after);
   const sb = categoryState(b, c.monthlyBudget, warnAt), sa = categoryState(a, c.monthlyBudget, warnAt);
   const cur = after.currencyFor(year);

@@ -71,12 +71,12 @@ export function spendingLineChart(c: LineChartInput): SVGElement {
   return s('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': c.label }, kids);
 }
 
-export function lineLegend(opts: { projected: boolean; budget: boolean; income: boolean; spentColor?: string }): HTMLElement {
+export function lineLegend(opts: { projected: boolean; budget: boolean; income: boolean; spentColor?: string; budgetLabel?: string }): HTMLElement {
   const line = (stroke: string, dash?: string, w = 2.5) => s('svg', { width: 18, height: 6, 'aria-hidden': 'true' }, s('line', { x1: 0, y1: 3, x2: 18, y2: 3, stroke, 'stroke-width': w, 'stroke-dasharray': dash ?? null }));
   return h('div', { class: 'legend' },
     h('span', null, line(opts.spentColor ?? 'var(--accent)'), 'Spent'),
     opts.projected ? h('span', null, line('var(--accent-soft)', '4 3'), 'Projected') : null,
-    opts.budget ? h('span', null, line('#9C8F84', '3 3', 1.5), 'Budget') : null,
+    opts.budget ? h('span', null, line('#9C8F84', '3 3', 1.5), opts.budgetLabel ?? 'Budget + recurring') : null,
     opts.income ? h('span', null, line('var(--danger)', '6 3', 1.5), 'Income') : null);
 }
 
