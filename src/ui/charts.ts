@@ -76,7 +76,7 @@ export function lineLegend(opts: { projected: boolean; budget: boolean; income: 
   return h('div', { class: 'legend' },
     h('span', null, line(opts.spentColor ?? 'var(--accent)'), 'Spent'),
     opts.projected ? h('span', null, line('var(--accent-soft)', '4 3'), 'Projected') : null,
-    opts.budget ? h('span', null, line('#9C8F84', '3 3', 1.5), opts.budgetLabel ?? 'Budget + recurring') : null,
+    opts.budget ? h('span', null, line('#9C8F84', '3 3', 1.5), opts.budgetLabel ?? 'Budget') : null,
     opts.income ? h('span', null, line('var(--danger)', '6 3', 1.5), 'Income') : null);
 }
 

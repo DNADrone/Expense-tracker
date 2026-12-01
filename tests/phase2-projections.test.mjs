@@ -8,11 +8,8 @@
 //   Month-end = 920 + 210 + 13 × 10.843592                                      = 1,270.97
 //   Year-end = Jan 1,060 + Feb 1,130 + Mar 1,270.97 + 9 × (800 + 295)           = 13,315.97
 //
-// Budget (groceries 160 + eating out 100 = 260; rent is recurring and insurance has no budget, so neither counts):
-//   Counted so far = groceries 150 + eating out 60                               = 210 (80.8%: close)
-//   History = Jan 260, Feb 330                                                    → 295
-//   Budget month-end = 210 + 13 × 10.843592                                       = 350.97 → over 260
-//   Budget year-end = 260 + 330 + 350.97 + 9 × 295                               = 3,595.97 → over 3,120
+// Budget for March = what's set (groceries 300 + eating out 100) + recurring rent 800 (added automatically) = 1,200
+//   Spent so far 1,130 = 94% (close) · month-end 1,270.97 → over · year 13,315.97 against 12 × 1,200 = 14,400 → under
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Ledger } from '../dist/js/core/model.js';
@@ -42,16 +39,15 @@ test('GATE: month-end projection matches the hand calculation', () => {
   assert.equal(p.history.avg, 29500);
   assert.ok(Math.abs(p.rate - 1084.3592) < 0.01, `rate ${p.rate}`);
   assert.equal(p.monthEnd, 127097);
-  assert.equal(p.budgetEnd, 35097, 'budgeted spending projected to £350.97');
-  assert.equal(p.status, 'over', '£350.97 is over the £260 budget');
+  assert.equal(p.budget, 120000, '£400 set + £800 rent added automatically');
+  assert.equal(p.status, 'over', '£1,270.97 is over the £1,200 budget');
 });
 
 test('GATE: year-end projection matches the hand calculation', () => {
   const y = projectYear(ledger(), 2027);
   assert.equal(y.yearEnd, 1331597);
-  assert.equal(y.budget, 312000);
-  assert.equal(y.budgetYearEnd, 359597);
-  assert.equal(y.status, 'over');
+  assert.equal(y.budget, 1440000);
+  assert.equal(y.status, 'under');
   assert.ok(y.low <= y.yearEnd && y.yearEnd <= y.high);
 });
 
@@ -70,8 +66,8 @@ test('status thresholds: under, within 5%, over', () => {
 test('warnings: close to monthly budget and an early warning from the projection', () => {
   const w = monthWarnings(ledger(), '2027-03', { warnAt: 80, warnEarly: true });
   const kinds = w.map((x) => x.kind);
-  assert.ok(kinds.includes('closeBudget'), '£210 of £260 (80.8%), rent and insurance not counted');
-  assert.ok(kinds.includes('earlyBudget'), 'projected £350.97 > £260');
+  assert.ok(kinds.includes('closeBudget'), 'spent 94% of £1,200');
+  assert.ok(kinds.includes('earlyBudget'), 'projected £1,270.97 > £1,200');
   assert.ok(!kinds.includes('overIncome'));
 });
 
@@ -89,17 +85,19 @@ test('spending above income triggers the red warning and the savings effect', ()
   assert.equal(savingsAtStart(l, '2027-03'), 681000);
 });
 
-test('recurring payments and unbudgeted categories never count against the budget', () => {
-  const t = ledger().monthTotals('2027-03');
-  assert.equal(t.spent, 113000, 'all spending: rent 800 + insurance 120 + 210');
-  assert.equal(t.budgetSpent, 21000, 'only groceries and eating out');
-  assert.equal(t.recurringTotal, 80000);
+test('recurring payments are added to the budget automatically, with no budget of their own', () => {
+  const l = ledger();
+  assert.equal(l.totalBudget(2027), 40000, 'what you set: groceries + eating out');
+  assert.equal(l.monthTotals('2027-03').recurringTotal, 80000);
+  assert.equal(l.monthBudget('2027-03'), 120000, 'set + rent');
+  assert.equal(l.monthTotals('2027-03').spent, 113000, 'all spending counts, rent included');
+  // Rent never gets a category warning: it has no budget, and a recurring payment isn't one-off spending.
+  const w = monthWarnings(l, '2027-03', { warnAt: 80, warnEarly: false });
+  assert.ok(!w.some((x) => x.categoryId === 'cat_rent'));
+  // With no budgets switched on there is no budget at all (recurring payments alone don't make one).
   const doc = exampleYear();
-  doc.categories = doc.categories.map((c) => (c.id === 'cat_rent' ? { ...c, monthlyBudget: 80000 } : c));
-  const t2 = new Ledger([doc], '2027-03-18').monthTotals('2027-03');
-  assert.equal(t2.budgetSpent, 21000, 'even with a budget on Rent, the recurring rent is left out');
-  const w = monthWarnings(new Ledger([doc], '2027-03-18'), '2027-03', { warnAt: 80, warnEarly: false });
-  assert.ok(!w.some((x) => x.categoryId === 'cat_rent'), 'no warning for rent paid by a recurring payment');
+  doc.categories = doc.categories.map((c) => ({ ...c, monthlyBudget: null }));
+  assert.equal(new Ledger([doc], '2027-03-18').monthBudget('2027-03'), 0);
 });
 
 test('a save that crosses a level gives a short message', () => {

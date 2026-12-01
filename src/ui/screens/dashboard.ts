@@ -24,7 +24,7 @@ export function dashboard(app: App) {
   if (!years.length) return [welcome(app), fab(), navBar(app, 'home')];
 
   const totals = ledger.monthTotals(month);
-  const budget = ledger.totalBudget(selYear);
+  const budget = ledger.monthBudget(month);
   const incomeBasis = Math.max(totals.scheduledIncome, totals.income);
   const alarm = totals.spent > incomeBasis && (incomeBasis > 0 || ledger.isPast(month));
   const warnings = monthWarnings(ledger, month, { warnAt: prefs.warnAt, warnEarly: prefs.warnEarly })
@@ -104,7 +104,7 @@ function warningCard(app: App, warnings: ReturnType<typeof monthWarnings>, month
 }
 
 function monthCard(app: App, month: string, totals: ReturnType<App['ledger']['monthTotals']>, budget: number, alarm: boolean, money: (v: number, w?: boolean) => string) {
-  const used = totals.budgetSpent;
+  const used = totals.spent;
   const pct = budget ? Math.round(percent(used, budget)) : null;
   const saved = totals.income - totals.spent;
   const rate = totals.income ? (saved / totals.income) * 100 : null;
@@ -118,7 +118,7 @@ function monthCard(app: App, month: string, totals: ReturnType<App['ledger']['mo
     budget ? h('div', { class: 'track thick', role: 'img', 'aria-label': `${pct}% of budget used` },
       over ? [h('span', { style: { flex: String(budget) } }), h('span', { class: 'danger', style: { flex: String(over) } })]
         : h('span', { style: { width: `${Math.min(100, pct ?? 0)}%` } })) : null,
-    budget ? h('p', { class: 'tiny muted', style: { margin: '-4px 0 0' } }, `${money(used)} of it counts towards the budget · recurring payments don't`) : null,
+    budget && totals.recurringTotal ? h('p', { class: 'tiny muted', style: { margin: '-4px 0 0' } }, `Budget includes ${money(totals.recurringTotal, true)} of recurring payments`) : null,
     h('div', { class: 'stat-grid' },
       stat('Income', money(totals.income, true), false, totals.scheduledIncome > totals.income ? `${money(totals.scheduledIncome - totals.income, true)} due` : null),
       stat('Saved', money(saved), saved < 0),
@@ -158,9 +158,9 @@ function projectionCard(app: App, month: string, alarm: boolean, money: (v: numb
   const today = Number(app.today().slice(8, 10));
   return h('section', { class: 'card', 'aria-label': 'This month against projection' },
     h('h2', null, isCur ? `${monthName(month).split(' ')[0]} so far vs projection` : `${monthName(month)} spending`),
-    lineLegend({ projected: isCur && p.available, budget: line.budgetLine > 0, income: alarm, spentColor: alarm ? 'var(--danger)' : undefined }),
+    lineLegend({ projected: isCur && p.available, budget: line.budget > 0, income: alarm, spentColor: alarm ? 'var(--danger)' : undefined }),
     spendingLineChart({
-      D: line.D, cumulative: line.cumulative, projectedEnd: isCur && p.available ? p.monthEnd : null, budget: line.budgetLine, income: alarm ? incomeBasis : null,
+      D: line.D, cumulative: line.cumulative, projectedEnd: isCur && p.available ? p.monthEnd : null, budget: line.budget, income: alarm ? incomeBasis : null,
       currency: ledger.currencyFor(year), monthShort: monthShort(month), todayDay: isCur ? today : null,
       spentColor: alarm ? 'var(--danger)' : undefined, spentTint: alarm ? 'var(--danger-bg)' : undefined,
       label: `Spending in ${monthName(month)}: ${money(totals.spent)} so far${isCur && p.available ? `, projected ${money(p.monthEnd)} by ${daysInMonth(month)} ${monthShort(month)}` : ''}`,

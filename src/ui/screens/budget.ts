@@ -18,11 +18,12 @@ export function budgetScreen(app: App): Child {
         h('button', { class: 'btn', type: 'button', onclick: () => app.act(() => ensureYear(app.repo, year)) }, `Start ${year}`))), fab(), navBar(app, 'budget')];
   }
   const totals = ledger.monthTotals(month);
-  const budget = ledger.totalBudget(year);
-  const used = totals.budgetSpent;
+  const setByYou = ledger.totalBudget(year);
+  const budget = ledger.monthBudget(month);
+  const used = totals.spent;
   const pct = budget ? percent(used, budget) : 0;
   const spentBy = ledger.budgetSpentByCategory(month);
-  // Recurring payments this month per category (paid or still to come): shown, never counted.
+  // Recurring payments this month per category (paid or still to come): added to the month's budget automatically.
   const recurringBy = new Map<string, number>();
   for (const e of totals.entries) if (e.type === 'expense' && e.source === 'rec' && e.amount !== null) recurringBy.set(e.categoryId, (recurringBy.get(e.categoryId) ?? 0) + e.amount);
   const all = ledger.categoriesFor(year, { type: 'expense' });
@@ -46,7 +47,7 @@ export function budgetScreen(app: App): Child {
     await updateCategory(app.repo, year, id, { monthlyBudget: on ? 0 : null });
     if (on) app.ui.focusBudget = id;
   });
-  const recurringNote = (id: string) => recurringBy.get(id) ? h('span', null, `${money(recurringBy.get(id)!)} recurring, not counted`) : null;
+  const recurringNote = (id: string) => recurringBy.get(id) ? h('span', null, `+ ${money(recurringBy.get(id)!)} recurring, budgeted automatically`) : null;
 
   const budgetedRow = (c: typeof all[number]) => {
     const spent = spentBy.get(c.id) ?? 0;
@@ -72,7 +73,7 @@ export function budgetScreen(app: App): Child {
       switchControl(`Budget ${c.name}`, false, (v) => { void setOn(c.id, v); }),
       h('div', { style: { flex: '1', minWidth: '0' } },
         h('p', { style: { margin: 0, fontSize: '0.9375rem', fontWeight: '500' } }, c.name),
-        h('p', { class: 'tiny muted', style: { margin: 0 } }, rec ? `Recurring payments · ${money(rec)} this month` : spent ? `${money(spent)} spent this month, not budgeted` : 'Not budgeted')));
+        h('p', { class: 'tiny muted', style: { margin: 0 } }, rec ? `${money(rec)} recurring this month · included in the budget automatically` : spent ? `${money(spent)} spent this month, no budget of its own` : 'No budget of its own')));
   };
 
   return [
@@ -87,7 +88,9 @@ export function budgetScreen(app: App): Child {
         h('p', { class: 'small muted', style: { margin: 0 } }, budget
           ? `${money(used)} spent · ${used > budget ? `${money(used - budget)} over` : `${money(budget - used)} left`} · ${daysLeft} day${daysLeft === 1 ? '' : 's'} to go`
           : 'Switch on the categories you want to budget for, and give each an amount.'),
-        h('p', { class: 'tiny muted', style: { margin: 0 } }, `Only one-off spending in budgeted categories counts. Recurring payments (${money(totals.recurringTotal, true)} this month) are left out.`)),
+        budget ? h('div', { class: 'tiny muted', style: { display: 'flex', flexDirection: 'column', gap: '2px', borderTop: '1px solid var(--divider)', paddingTop: '8px' } },
+          h('div', { style: { display: 'flex', justifyContent: 'space-between' } }, h('span', null, 'Budgets you set'), h('span', { class: 'amount' }, money(setByYou))),
+          h('div', { style: { display: 'flex', justifyContent: 'space-between' } }, h('span', null, 'Recurring payments, added automatically'), h('span', { class: 'amount' }, money(totals.recurringTotal)))) : null),
       h('section', { class: 'card tight', 'aria-labelledby': 'cat-h' },
         h('h2', { id: 'cat-h', style: { padding: '12px 0 4px' } }, 'Budgeted categories'),
         budgeted.length ? h('div', { class: 'divided' }, budgeted.map(budgetedRow))
@@ -95,7 +98,7 @@ export function budgetScreen(app: App): Child {
       h('section', { class: 'card tight', 'aria-labelledby': 'off-h' },
         h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0 4px' } },
           h('h2', { id: 'off-h', style: { margin: 0 } }, 'Not budgeted'), h('span', { class: 'small muted' }, String(notBudgeted.length))),
-        h('p', { class: 'tiny muted', style: { margin: '0 0 4px' } }, 'Rent, bills and other recurring payments are best left here.'),
+        h('p', { class: 'tiny muted', style: { margin: '0 0 4px' } }, "Rent, loans and bills don't need a budget: their recurring payments are added to the month's budget automatically. Spending here still counts."),
         h('div', { class: 'divided' }, (showOff ? notBudgeted : notBudgeted.slice(0, 6)).map(offRow))),
       notBudgeted.length > 6 ? h('button', { class: 'link-btn', type: 'button', style: { alignSelf: 'center' }, onclick: () => { app.ui.budgetAll = !showOff; app.render(); } }, showOff ? 'Show fewer' : `Show all ${notBudgeted.length}`) : null,
       h('section', { class: 'card', 'aria-label': 'Savings goal' },

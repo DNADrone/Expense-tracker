@@ -74,12 +74,7 @@ export interface MonthTotals {
   scheduledKnown: number;
   scheduledIncome: number;
   needsRate: number;
-  /** Spending that counts against the budget: one-off entries in budgeted categories. Recurring payments never do. */
-  budgetSpent: number;
-  /** The part of budgetSpent marked as one-off or fixed bills (not used to predict the rest of the month). */
-  budgetKnown: number;
-  budgetVariable: number;
-  /** All recurring payments for the month, including ones still to come. */
+  /** All recurring payments for the month, including ones still to come. They are added to the month's budget automatically. */
   recurringTotal: number;
   entries: Entry[];
 }
@@ -189,8 +184,7 @@ export class Ledger {
     if (cached) return cached;
     const entries = this.entriesForMonth(month);
     let spent = 0, income = 0, knownSpent = 0, variableSpent = 0, scheduledKnown = 0, scheduledIncome = 0, needsRate = 0;
-    let budgetKnown = 0, budgetVariable = 0, recurringTotal = 0;
-    const budgeted = this.budgetedIds(yearOf(month));
+    let recurringTotal = 0;
     for (const e of entries) {
       if (e.needsRate || e.amount === null) { needsRate++; continue; }
       if (e.type === 'income') {
@@ -203,10 +197,8 @@ export class Ledger {
       if (e.scheduled) continue;
       spent += e.amount;
       if (e.fixed) knownSpent += e.amount; else variableSpent += e.amount;
-      if (e.source === 'txn' && budgeted.has(e.categoryId)) { if (e.fixed) budgetKnown += e.amount; else budgetVariable += e.amount; }
     }
-    const result = { month, spent, income, knownSpent, variableSpent, scheduledKnown, scheduledIncome, needsRate,
-      budgetSpent: budgetKnown + budgetVariable, budgetKnown, budgetVariable, recurringTotal, entries };
+    const result = { month, spent, income, knownSpent, variableSpent, scheduledKnown, scheduledIncome, needsRate, recurringTotal, entries };
     this.totalsCache.set(month, result);
     return result;
   }
@@ -222,7 +214,7 @@ export class Ledger {
     return [...map.values()].sort((a, b) => b.amount - a.amount);
   }
 
-  /** One-off spending per category for a month (recurring payments left out), as counted against budgets. */
+  /** One-off spending per category for a month. A category's budget covers these; its recurring payments are budgeted automatically. */
   budgetSpentByCategory(month: string): Map<string, number> {
     const map = new Map<string, number>();
     for (const e of this.entriesForMonth(month)) {
@@ -243,8 +235,17 @@ export class Ledger {
     return set;
   }
 
+  /** What you set: the sum of the budgets of the categories switched on. */
   totalBudget(year: number): number {
     return this.categoriesFor(year, { type: 'expense' }).reduce((s, c) => s + (c.monthlyBudget ?? 0), 0);
+  }
+
+  /** The whole month's budget: what you set for flexible categories plus every recurring payment of the month
+   *  (rent, loans, bills), added at its real amount so it never needs a budget of its own. 0 when no budget is set. */
+  monthBudget(month: string): number {
+    const year = yearOf(month);
+    if (!this.budgetedIds(year).size) return 0;
+    return this.totalBudget(year) + this.monthTotals(month).recurringTotal;
   }
 
   yearMonths(year: number): string[] { return monthsOfYear(year); }

@@ -11,10 +11,8 @@ export interface MonthLine {
   cumulative: number[];
   total: number;
   projectedEnd: number | null;
+  /** The month's budget, recurring payments included. */
   budget: number;
-  budgetLine: number;
-  budgetSpent: number;
-  budgetEnd: number;
   isCurrent: boolean;
   topCategories: { name: string; amount: number }[];
 }
@@ -37,10 +35,7 @@ export function monthLine(ledger: Ledger, month: string): MonthLine {
   const p = isCurrent ? projectMonth(ledger, month) : null;
   return {
     month, D, cumulative, total: totals.spent, projectedEnd: p && p.available ? p.monthEnd : null,
-    budget: ledger.totalBudget(yearOf(month)),
-    /** Where the budget line sits on a chart of all spending: the budget plus the month's recurring payments. */
-    budgetLine: ledger.totalBudget(yearOf(month)) > 0 ? ledger.totalBudget(yearOf(month)) + totals.recurringTotal : 0,
-    budgetSpent: totals.budgetSpent, budgetEnd: p ? p.budgetEnd : totals.budgetSpent, isCurrent,
+    budget: ledger.monthBudget(month), isCurrent,
     topCategories: ledger.byCategory(month).filter((c) => c.type === 'expense').map((c) => ({ name: c.name, amount: c.amount })),
   };
 }

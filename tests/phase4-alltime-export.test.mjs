@@ -117,7 +117,7 @@ test('Excel export fills the v2 template with the year', async () => {
   // Budget rows: categories in order, expense first.
   assert.equal(cellText(sheets.Budget, 'A2'), 'Rent');
   assert.equal(cellText(sheets.Budget, 'C2'), null, 'rent has no budget');
-  assert.equal(cellText(sheets.Budget, 'C3'), 160);
+  assert.equal(cellText(sheets.Budget, 'C3'), 300);
   assert.equal(cellText(sheets.Budget, 'A6'), 'Salary');
   assert.equal(cellText(sheets.Budget, 'B6'), 'Income');
   assert.equal(cellText(sheets.Budget, 'A7'), null);

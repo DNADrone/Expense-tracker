@@ -39,7 +39,8 @@ export function monthWarnings(ledger: Ledger, month: string, opts: WarningOption
   const money = (v: number) => formatMoney(v, cur, { whole: Math.abs(v) >= 100000 });
   const totals = ledger.monthTotals(month);
   const out: Warning[] = [];
-  const budget = ledger.totalBudget(year);
+  const budget = ledger.monthBudget(month);
+  const recurringNote = totals.recurringTotal ? `, including ${money(totals.recurringTotal)} of recurring payments` : '';
   const incomeBasis = Math.max(totals.scheduledIncome, totals.income);
   const past = ledger.isPast(month);
   const { d, D } = ledger.dayFraction(month);
@@ -57,13 +58,13 @@ export function monthWarnings(ledger: Ledger, month: string, opts: WarningOption
       short: 'Spending above income',
     });
   }
-  const bs = totals.budgetSpent;
+  const bs = totals.spent;
   if (budget > 0) {
     if (bs > budget) {
       out.push({
         key: 'overBudget', kind: 'overBudget', severity: 'red', rank: 90,
         title: `${money(bs - budget)} over your monthly budget`,
-        detail: `${money(bs)} of ${money(budget)} (${Math.round((bs / budget) * 100)}%), not counting recurring payments.`,
+        detail: `${money(bs)} of ${money(budget)} (${Math.round((bs / budget) * 100)}%)${recurringNote}.`,
         short: 'over budget',
       });
     } else if (bs >= (budget * opts.warnAt) / 100) {
@@ -111,11 +112,11 @@ export function monthWarnings(ledger: Ledger, month: string, opts: WarningOption
           short: 'on track to pass income',
         });
       }
-      if (budget > 0 && !out.some((w) => w.kind === 'overBudget') && p.budgetEnd > budget) {
+      if (budget > 0 && !out.some((w) => w.kind === 'overBudget') && p.monthEnd > budget) {
         out.push({
           key: 'earlyBudget', kind: 'earlyBudget', severity: 'amber', rank: 55,
           title: 'On track to go over budget',
-          detail: `Projected ${money(p.budgetEnd)} against a ${money(budget)} budget, not counting recurring payments.`,
+          detail: `Projected ${money(p.monthEnd)} against a ${money(budget)} budget${recurringNote}.`,
           short: 'on track to go over',
         });
       }

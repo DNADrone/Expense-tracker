@@ -157,8 +157,8 @@ function chartsTab(app: App): Child {
   const totals = ledger.monthTotals(month);
   const statusText = line.isCurrent
     ? (line.projectedEnd !== null ? `Projected ${money(line.projectedEnd, true)}` : 'This month')
-    : budget ? (line.budgetSpent > budget ? `${money(line.budgetSpent - budget)} over budget` : `${money(budget - line.budgetSpent)} under budget`) : 'No budget set';
-  const statusClass = line.isCurrent ? (line.projectedEnd !== null && budget && line.budgetEnd > budget ? 'warn' : 'good') : budget && line.budgetSpent > budget ? 'warn' : 'good';
+    : budget ? (totals.spent > budget ? `${money(totals.spent - budget)} over budget` : `${money(budget - totals.spent)} under budget`) : 'No budget set';
+  const statusClass = line.isCurrent ? (line.projectedEnd !== null && budget && line.projectedEnd > budget ? 'warn' : 'good') : budget && totals.spent > budget ? 'warn' : 'good';
   const topAmount = line.topCategories[0]?.amount || 1;
 
   const freq = (app.ui.chartFreq as 'weekly' | 'monthly' | undefined) ?? 'monthly';
@@ -185,7 +185,7 @@ function chartsTab(app: App): Child {
         h('div', { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' } },
           h('p', { class: 'mid-number', style: { fontSize: '1.625rem' } }, money(totals.spent)), h('span', { class: `pill ${statusClass}` }, statusText)),
         lineLegend({ projected: line.isCurrent && line.projectedEnd !== null, budget: budget > 0, income: false }),
-        spendingLineChart({ D: line.D, cumulative: line.cumulative, projectedEnd: line.projectedEnd, budget: line.budgetLine, currency: cur, monthShort: monthShort(month), todayDay: line.isCurrent ? Number(app.today().slice(8, 10)) : null, label: `Spending in ${monthName(month)}: ${money(totals.spent)}` }),
+        spendingLineChart({ D: line.D, cumulative: line.cumulative, projectedEnd: line.projectedEnd, budget, currency: cur, monthShort: monthShort(month), todayDay: line.isCurrent ? Number(app.today().slice(8, 10)) : null, label: `Spending in ${monthName(month)}: ${money(totals.spent)}` }),
         line.topCategories.length ? h('div', { style: { borderTop: '1px solid var(--divider)', paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '9px' } },
           h('h3', null, 'Top categories'),
           line.topCategories.slice(0, 5).map((c) => h('div', { class: 'small' },
