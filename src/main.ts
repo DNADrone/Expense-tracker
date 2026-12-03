@@ -1,5 +1,6 @@
 // Start-up: load the phone's copy, finish any sign-in redirect, start syncing, and draw the first screen.
 
+import { showVisitor, startVisitors } from './ui/visitors.js';
 import { hasSampleData } from './ui/sample.js';
 import { openStore } from './data/kv.js';
 import { Repo } from './data/repo.js';
@@ -93,6 +94,8 @@ async function start() {
   window.addEventListener('hashchange', () => app.onRoute());
   if (returnTo && returnTo !== location.hash) location.hash = returnTo;
   app.onRoute();
+  startVisitors(app);
+  (window as unknown as { etVisitor: (n?: string) => boolean }).etVisitor = (n?: string) => showVisitor(app, n);
   if (auth.lastError) app.toast(auth.lastError, { label: 'Sign in', run: () => auth.signIn() }, 10000);
 
   // Saves run on open, when the app is hidden or closed, when the phone comes back online, and ~30 s after changes.

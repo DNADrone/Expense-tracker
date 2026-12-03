@@ -3,6 +3,7 @@ import { dateLong, monthShortYear } from '../../core/dates.js';
 import { formatMoney } from '../../core/money.js';
 import { App, fab, navBar } from '../app.js';
 import { h, type Child } from '../h.js';
+import { plantCard, stampsCard } from '../plant.js';
 
 export function allTimeScreen(app: App): Child {
   const ledger = app.ledger;
@@ -20,12 +21,14 @@ export function allTimeScreen(app: App): Child {
     h('main', { class: 'screen' },
       h('header', null, h('p', { class: 'eyebrow' }, 'Since 1 January 2027'), h('h1', null, 'All Time')),
       !sum.years.length ? h('p', { class: 'empty' }, 'All Time starts on 1 January 2027. Totals appear here once there are entries from then on.') : [
+        plantCard(app),
         h('section', { class: 'card', 'aria-label': 'All-time totals' },
           h('div', { class: 'stat-grid', style: { borderTop: '0', paddingTop: '0' } },
             h('div', null, h('p', { class: 'stat-label' }, 'Income'), h('p', { class: 'stat-value' }, money(sum.total.income))),
             h('div', null, h('p', { class: 'stat-label' }, 'Spent'), h('p', { class: 'stat-value' }, money(sum.total.spent))),
             h('div', null, h('p', { class: 'stat-label' }, 'Saved'), h('p', { class: 'stat-value', style: sum.total.saved < 0 ? { color: 'var(--danger)' } : {} }, money(sum.total.saved)))),
           h('p', { class: 'small muted', style: { margin: 0 } }, `Average spending ${money(sum.total.avgMonthlySpend)} a month over ${sum.total.months} month${sum.total.months === 1 ? '' : 's'}.`)),
+        stampsCard(app),
         h('section', { class: 'card', 'aria-label': 'Each year' },
           h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }, h('h2', null, 'By year'),
             h('div', { class: 'legend' }, h('span', null, h('i', { style: { background: '#E8833A' } }), 'Income'), h('span', null, h('i', { style: { background: '#B4386A' } }), 'Spent'))),

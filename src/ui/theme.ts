@@ -97,6 +97,7 @@ export function themeVars(prefs: Preferences, systemDark: boolean): Record<strin
     '--alarm-band-muted': dark ? p.muted : '#FFD7D0',
     '--alarm-pill-bg': dark ? st.danger : '#FFFFFF',
     '--alarm-pill-text': dark ? '#2A0E0A' : '#B42318',
+    '--danger-soft': dark ? '#7A2A22' : '#F3B8AF',
     '--alarm-card-border': dark ? '#5A1E19' : '#E7A49A',
     '--radius': radius[0] + 'px', '--radius-sm': radius[1] + 'px', '--radius-xs': radius[2] + 'px',
     '--font': (FONTS[prefs.font] ?? FONTS.modern).family,
@@ -112,6 +113,21 @@ export function applyTheme(prefs: Preferences, systemDark: boolean): void {
   root.dataset.theme = isDark(prefs, systemDark) ? 'dark' : 'light';
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', themeVars(prefs, systemDark)['--bg']);
+  // Android colours an installed app's gesture bar from the manifest's theme_color, so point the page at the
+  // manifest whose theme_color is this look's menu-bar colour (built for each accent preset and mode; a custom
+  // accent uses the nearest preset). Remembered so manifest-pick.js can set it before Chrome reads it next time.
+  const key = manifestKey(prefs, systemDark);
+  const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+  const href = `manifest-${key}.webmanifest`;
+  if (link && link.getAttribute('href') !== href) link.setAttribute('href', href);
+  try { localStorage.setItem('et.manifest', key); } catch { /* private mode */ }
+}
+
+/** Which prebuilt manifest matches these settings: e.g. "c2570c-light" or "0f766e-dark-cool". */
+export function manifestKey(prefs: Preferences, systemDark: boolean): string {
+  const [r, g, b] = hexToRgb(readableAccent(prefs.accent).hex);
+  const nearest = ACCENT_PRESETS.map((a) => { const [x, y, z] = hexToRgb(a.hex); return { a, d: (x - r) ** 2 + (y - g) ** 2 + (z - b) ** 2 }; }).sort((p, q) => p.d - q.d)[0].a;
+  return `${nearest.hex.slice(1).toLowerCase()}-${isDark(prefs, systemDark) ? `dark-${prefs.tone in TONES ? prefs.tone : 'warm'}` : 'light'}`;
 }
 
 export { TONES };

@@ -96,6 +96,8 @@ export type TextSize = 'small' | 'default' | 'large' | 'larger';
 export type Corners = 'rounded' | 'soft' | 'square';
 export type Density = 'comfortable' | 'compact';
 
+export type DashView = 'gauge' | 'chart' | 'year' | 'cats';
+
 export interface Preferences {
   version: number;
   updatedAt: string;
@@ -110,6 +112,12 @@ export interface Preferences {
   warnEarly: boolean;
   backupEveryDays: number;
   backupsToKeep: number;
+  /** Tiny animals that turn up now and then. */
+  visitors: boolean;
+  /** Which view the dashboard's "This month" card shows. */
+  dashView: DashView;
+  /** Period for the dashboard's categories view. */
+  catScope: 'month' | 'year';
   [extra: string]: unknown;
 }
 
@@ -127,6 +135,9 @@ export const DEFAULT_PREFS: Preferences = {
   warnEarly: true,
   backupEveryDays: 7,
   backupsToKeep: 8,
+  visitors: true,
+  dashView: 'gauge',
+  catScope: 'month',
 };
 
 export const PAYMENT_METHODS = ['Card', 'Cash', 'Bank transfer', 'Direct debit', 'Standing order'];
@@ -312,5 +323,8 @@ export function validatePrefs(input: unknown): Preferences {
   if (!['comfortable', 'compact'].includes(out.density)) out.density = 'comfortable';
   if (![70, 80, 90].includes(out.warnAt)) out.warnAt = 80;
   out.warnEarly = out.warnEarly !== false;
+  out.visitors = out.visitors !== false;
+  if (!['gauge', 'chart', 'year', 'cats'].includes(out.dashView)) out.dashView = 'gauge';
+  if (!['month', 'year'].includes(out.catScope)) out.catScope = 'month';
   return out;
 }

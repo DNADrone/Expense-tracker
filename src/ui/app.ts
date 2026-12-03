@@ -3,6 +3,7 @@
 import { isoDate, monthOf, yearOf } from '../core/dates.js';
 import { Ledger } from '../core/model.js';
 import { monthWarnings } from '../core/warnings.js';
+import { formatMoney } from '../core/money.js';
 import { RateBook } from '../core/currency.js';
 import type { Repo } from '../data/repo.js';
 import type { SyncEngine, SyncStatus } from '../sync/engine.js';
@@ -75,9 +76,20 @@ export class App {
     const scroll = window.scrollY;
     const screen = this.screens.get(this.route.name) ?? this.screens.get('home')!;
     let content: Child;
+    this.ui.pageAlarm = undefined;
     try { content = screen(this); }
     catch (e) { console.error(e); content = h('div', { class: 'screen' }, h('div', { class: 'banner danger' }, icon(ICONS.alert), h('div', null, h('strong', null, 'Something went wrong on this screen'), String((e as Error).message)))); }
-    this.root.replaceChildren(...flatten(content));
+    // Alarm mode (spending above income this month) changes the look on every page: red tint and data colours, and
+    // on pages other than Home a strip at the top that links back to Home. The dashboard decides for the month it shows.
+    const nodes = flatten(content);
+    const info = this.alarmFor(this.thisMonth());
+    const alarm = this.route.name === 'home' && typeof this.ui.pageAlarm === 'boolean' ? (this.ui.pageAlarm as boolean) : info.on;
+    document.body.classList.toggle('alarm-on', alarm);
+    if (info.on && this.route.name !== 'home') {
+      const main = nodes.find((n): n is HTMLElement => n instanceof HTMLElement && n.classList.contains('screen'));
+      main?.prepend(alarmStrip(this, info.over));
+    }
+    this.root.replaceChildren(...nodes);
     if (pathChanged) { window.scrollTo(0, 0); this.lastPath = this.route.path; }
     else window.scrollTo(0, scroll);
     if (focusKey) {
@@ -132,6 +144,14 @@ export class App {
     }
   }
 
+  /** Spending above income in a month: spent > max(income received, income expected), once there is income or the month is over. */
+  alarmFor(month: string): { on: boolean; over: number } {
+    const t = this.ledger.monthTotals(month);
+    const basis = Math.max(t.scheduledIncome, t.income);
+    const on = t.spent > basis && (basis > 0 || this.ledger.isPast(month));
+    return { on, over: on ? t.spent - basis : 0 };
+  }
+
   statusLine(s: SyncStatus = this.engine.status): { text: string; cls: string } {
     const pending = this.repo.pendingCount();
     if (s.state === 'local') return { text: pending ? 'Saved on this phone' : 'Saved on this phone', cls: 'quiet' };
@@ -177,11 +197,20 @@ function flatten(c: Child): Node[] {
 
 // ---------- Shared pieces ----------
 
+function alarmStrip(app: App, over: number): HTMLElement {
+  const money = formatMoney(over, app.currency(), { whole: true });
+  return h('a', { class: 'alarm-strip', href: '#/', 'aria-label': `Spending above income this month, by ${money}. Go to Home` },
+    h('div', { class: 'row' }, h('span', { class: 'pulse fa-dot', 'aria-hidden': 'true' }), h('span', { style: { flex: '1' } }, 'Spending above income'),
+      h('span', { style: { fontVariantNumeric: 'tabular-nums' } }, '−' + money), icon(ICONS.next, 16)),
+    h('div', { class: 'tape fa-tape', 'aria-hidden': 'true' }));
+}
+
 export function navBar(app: App, active: 'home' | 'transactions' | 'alltime' | 'budget' | 'settings'): HTMLElement {
-  const item = (key: typeof active, href: string, label: string, ic: string | string[], dot = false) =>
-    h('a', { href, 'aria-current': key === active ? 'page' : null, 'aria-label': dot ? `${label}, needs attention` : null }, dot ? h('span', { class: 'dot', 'aria-hidden': 'true' }) : null, icon(ic, 22), label);
+  const item = (key: typeof active, href: string, label: string, ic: string | string[], dot = false, alarm = false) =>
+    h('a', { href, 'aria-current': key === active ? 'page' : null, 'aria-label': alarm ? `${label}, spending above income` : dot ? `${label}, needs attention` : null },
+      alarm ? h('span', { class: 'alarm-dot fa-badge', 'aria-hidden': 'true' }) : dot ? h('span', { class: 'dot', 'aria-hidden': 'true' }) : null, icon(ic, 22), label);
   return h('nav', { class: 'nav', 'aria-label': 'Main' },
-    item('home', '#/', 'Home', ICONS.home),
+    item('home', '#/', 'Home', ICONS.home, false, app.alarmFor(app.thisMonth()).on),
     item('transactions', '#/transactions', 'Transactions', ICONS.list),
     item('alltime', '#/alltime', 'All Time', ICONS.bars),
     item('budget', '#/budget', 'Budget', ICONS.pie, app.budgetNeedsAttention()),

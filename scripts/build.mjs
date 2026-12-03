@@ -8,6 +8,21 @@ const root = new URL('..', import.meta.url).pathname;
 const dist = join(root, 'dist');
 await cp(join(root, 'public'), dist, { recursive: true });
 
+// One manifest per accent preset and look, with theme_color = that look's menu-bar colour, so Android paints the
+// installed app's gesture bar to match the menu (src/ui/theme.ts picks one at runtime).
+{
+  const { themeVars, manifestKey, ACCENT_PRESETS } = await import(join(dist, 'js/ui/theme.js'));
+  const { DEFAULT_PREFS } = await import(join(dist, 'js/core/schema.js'));
+  const base = JSON.parse(await readFile(join(root, 'public/manifest.webmanifest'), 'utf8'));
+  const looks = [{ theme: 'light', tone: 'warm' }, ...['warm', 'neutral', 'cool'].map((tone) => ({ theme: 'dark', tone }))];
+  for (const a of ACCENT_PRESETS) for (const look of looks) {
+    const prefs = { ...DEFAULT_PREFS, accent: a.hex, theme: look.theme, tone: look.tone };
+    const v = themeVars(prefs, false);
+    const m = { ...base, theme_color: v['--nav-bg'], background_color: v['--bg'] };
+    await writeFile(join(dist, `manifest-${manifestKey(prefs, false)}.webmanifest`), JSON.stringify(m, null, 2) + '\n');
+  }
+}
+
 async function walk(dir) {
   const out = [];
   for (const name of await readdir(dir)) {

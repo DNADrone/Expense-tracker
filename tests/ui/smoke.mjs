@@ -34,9 +34,25 @@ await page.fill('#amount', '18.05');
 await page.fill('#note', 'Smoke test shop');
 await shot('03-add-expense', false);
 await page.click('text=Save expense');
-await page.waitForTimeout(400);
+await page.waitForSelector('.receipt-wrap');
+if (!(await page.isVisible('.receipt >> text=Smoke test shop'))) fail('receipt does not show the new expense');
+await page.waitForTimeout(1200);
+await shot('03b-receipt', false);
+await page.click('.receipt-actions >> text=Done');
 await go('#/transactions');
 if (!(await page.isVisible('text=Smoke test shop'))) fail('new entry not listed');
+
+// Undo straight from the receipt
+await go('#/add');
+await page.waitForSelector('#amount');
+await page.fill('#amount', '3.50');
+await page.fill('#note', 'Undo me please');
+await page.click('text=Save expense');
+await page.waitForSelector('.receipt-wrap');
+await page.click('.receipt-actions >> text=Undo');
+await page.waitForTimeout(300);
+await go('#/transactions');
+if (await page.isVisible('text=Undo me please')) fail('receipt Undo did not remove the entry');
 await shot('04-transactions');
 
 // Edit it, then delete with undo
@@ -89,10 +105,15 @@ await page.waitForSelector('#amount');
 await page.fill('#amount', '2600');
 await page.fill('#note', 'New laptop');
 await page.click('text=Save expense');
-await page.waitForTimeout(400);
+await page.waitForSelector('.receipt-wrap');
+await page.click('.receipt-actions >> text=Done');
 await go('#/');
 if (!(await page.isVisible('text=Spending above income'))) fail('alarm mode not shown');
+await page.waitForTimeout(3400);
 await shot('16-dashboard-alarm');
+await go('#/budget');
+if (!(await page.isVisible('.alarm-strip'))) fail('alarm strip missing on other pages');
+await go('#/');
 
 // Dark mode, another accent
 await go('#/appearance');

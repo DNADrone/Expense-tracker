@@ -74,11 +74,13 @@ node tests/ui/layout.mjs # every screen fits phone widths 320–412px, menu bar 
 
 ```
 src/core/     pure logic, no browser APIs — schema, money, dates, merge, model (Ledger),
-              projections, warnings, savings, chart data, rollover, All Time, CSV, currency
+              projections, warnings, savings, chart data, rollover, All Time, CSV, currency,
+              daily (calendar, pace, streaks), stamps
 src/data/     Repo (IndexedDB working copy) and actions (every change goes through here)
 src/sync/     Auth (OAuth 2 PKCE, refresh tokens), Drive (Graph app folder), SyncEngine
 src/export/   minimal ZIP reader/writer and the Excel exporter (fills the v2 template)
-src/ui/       h() DOM helper, theme, App shell, charts, screens/
+src/ui/       h() DOM helper, theme, App shell, charts, screens/, art (jar, gauge), plant (All Time),
+              receipt (after saving an expense), visitors (the little animals)
 public/       index.html, styles, service worker, manifest, icons, fonts, Excel template
 tests/        node:test suites per phase + ui/smoke.mjs
 ```
@@ -93,6 +95,9 @@ tests/        node:test suites per phase + ui/smoke.mjs
 - **Backups:** weekly copies in `backups/`, the last 8 kept; restore from Settings › Backups.
 - **Exchange rates:** Frankfurter (ECB data), fetched when you save a foreign amount and cached. Offline,
   the entry is saved and converted when you're back online. You can type your own rate.
+- **Alarm mode:** when spending is above the month's income (received or still due), every page turns red:
+  a strip at the top linking to Home, red data colours, a red dot on Home. The dashboard shows the same cards
+  either way; only the look changes (the jar cracks and drains).
 - **Excel export:** fills `public/template/expenditure-tracker-v2.xlsx` (Dashboard, Transactions,
   Recurring, Budget) and sets it to recalculate on open.
 
@@ -108,14 +113,17 @@ tests/        node:test suites per phase + ui/smoke.mjs
 
 ## To do in the next big update
 
-- **Android gesture bar colour.** The strip at the very bottom of the screen (Android's own gesture bar) doesn't
-  take the accent colour; the app's menu bar does. Android picks that colour itself for installed web apps, so it
-  needs one of: the manifest's `theme_color`/`background_color` following the theme (Android only re-reads the
-  manifest when it updates the installed app, so ship it with a version bump), and/or drawing under the gesture
-  bar edge-to-edge (`viewport-fit=cover` is already set; the menu bar already pads itself with
-  `env(safe-area-inset-bottom)`). Check on the OnePlus after installing.
 - **Cloud sync: switch from OneDrive to Google Drive** when wanted (free, no card; `drive.file` scope, OAuth
   consent screen set to *In production* so sign-ins don't expire weekly). Until then the app runs offline only.
+
+## Android gesture bar colour
+
+The build writes one manifest per accent preset and look (`manifest-<accent>-light.webmanifest`,
+`…-dark-warm/neutral/cool`), each with `theme_color` set to that look's menu-bar colour, and the app points the
+page at the matching one (`manifest-pick.js` does it before Chrome reads the page; a custom accent uses the
+nearest preset). Android only re-reads the manifest when it refreshes an installed app, which Chrome does about
+once a day when the app is opened, so a colour change can take a day to reach the gesture bar. Reinstalling the
+app from Chrome applies it straight away.
 
 ## Known limitations in this version
 

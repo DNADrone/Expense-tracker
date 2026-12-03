@@ -1,5 +1,5 @@
 import { DEFAULT_PREFS, type Preferences } from '../../core/schema.js';
-import { App, segmented, topBar } from '../app.js';
+import { App, segmented, switchControl, topBar } from '../app.js';
 import { h, icon, ICONS, type Child } from '../h.js';
 import { ACCENT_PRESETS, FONTS, readableAccent, TONES, isDark } from '../theme.js';
 
@@ -12,7 +12,7 @@ export function appearanceScreen(app: App): Child {
   const title = (id: string, text: string) => h('h2', { id, class: 'section-title' }, text);
 
   return h('main', { class: 'screen' },
-    topBar('Appearance', '#/settings', h('button', { class: 'link-btn', type: 'button', onclick: () => set({ ...DEFAULT_PREFS, warnAt: p.warnAt, warnEarly: p.warnEarly, backupEveryDays: p.backupEveryDays, backupsToKeep: p.backupsToKeep }) }, 'Reset')),
+    topBar('Appearance', '#/settings', h('button', { class: 'link-btn', type: 'button', onclick: () => set({ ...DEFAULT_PREFS, warnAt: p.warnAt, warnEarly: p.warnEarly, backupEveryDays: p.backupEveryDays, backupsToKeep: p.backupsToKeep, dashView: p.dashView, catScope: p.catScope }) }, 'Reset')),
 
     title('prev-h', 'Preview'),
     h('section', { class: 'card', 'aria-labelledby': 'prev-h' },
@@ -62,5 +62,10 @@ export function appearanceScreen(app: App): Child {
     title('density-h', 'Spacing'),
     segmented('Spacing', [{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }], p.density, (v) => set({ density: v })),
     h('p', { class: 'tiny muted', style: { margin: '-4px 0 0' } }, 'Compact fits more entries on screen; buttons stay easy to tap.'),
+    title('vis-h', 'Little visitors'),
+    h('div', { class: 'card', style: { flexDirection: 'row', alignItems: 'center', gap: '12px' } },
+      h('div', { style: { flex: '1', minWidth: '0' } }, h('span', { style: { display: 'block', fontWeight: '600' } }, 'Visitors'),
+        h('span', { class: 'tiny muted' }, 'Now and then a tiny animal wanders across the screen (spooky ones when spending is above income). Tap one to shoo it. Off when your phone is set to reduce motion.')),
+      switchControl('Visitors', p.visitors, (v) => set({ visitors: v }))),
     h('p', { class: 'tiny muted', style: { margin: '8px 0 0' } }, 'Changes apply straight away and are saved to OneDrive, so your phone and laptop look the same.'));
 }
