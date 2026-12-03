@@ -39,7 +39,11 @@ a:hover { filter: brightness(0.9); }
 h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; }
 h2 { margin: 0; font-size: 0.9375rem; font-weight: 600; }
 h3 { margin: 0; font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
-.alarm-band { margin: -18px -20px 0; padding: 18px 20px 14px; background: var(--alarm-band); border-bottom: 3px solid var(--danger); }
+.alarm-band { margin: -18px -20px 0; padding: 18px 20px 14px; background: var(--alarm-band); border-bottom: 3px solid var(--alarm-band-edge); color: var(--alarm-band-text); }
+.alarm-band h1 { color: inherit; }
+.alarm-band .eyebrow, .alarm-band .save-status.quiet { color: var(--alarm-band-muted); }
+.screen.alarm .card { border-color: var(--alarm-card-border); }
+.screen.alarm .card.alarm-border { border-color: var(--danger); }
 .top-bar { display: flex; align-items: center; justify-content: space-between; margin: -8px -8px 0; }
 .top-bar h1 { font-size: 1.0625rem; font-weight: 600; margin: 0; }
 
@@ -82,7 +86,7 @@ a.row { color: var(--text); }
 .pill.good { color: var(--good); background: var(--good-bg); }
 .pill.warn { color: var(--warn); background: var(--warn-bg); }
 .pill.danger { color: var(--danger); background: var(--danger-bg); }
-.pill.solid-danger { color: var(--alarm-pill-text); background: var(--danger); font-weight: 700; padding: 5px 10px; }
+.pill.solid-danger { color: var(--alarm-pill-text); background: var(--alarm-pill-bg); font-weight: 700; padding: 5px 10px; }
 .pill.neutral { color: var(--muted); background: var(--segment); }
 .banner { display: flex; gap: 10px; align-items: flex-start; border-radius: 14px; padding: 12px 14px; font-size: 0.8125rem; line-height: 1.4; color: var(--text); }
 .banner strong { display: block; font-size: 0.875rem; font-weight: 600; }

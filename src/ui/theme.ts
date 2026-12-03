@@ -85,7 +85,16 @@ export function themeVars(prefs: Preferences, systemDark: boolean): Record<strin
     '--accent-soft': dark ? blend(p.card, accent, 0.6) : blend('#FFFFFF', accent, 0.55),
     '--accent-shadow': `rgba(${ar},${ag},${ab},0.35)`,
     '--good': st.good, '--good-bg': st.goodBg, '--warn': st.warn, '--warn-bg': st.warnBg, '--danger': st.danger, '--danger-bg': st.dangerBg,
-    '--alarm-bg': dark ? '#2E0F0C' : '#FBEDE9', '--alarm-band': dark ? '#6B1A14' : st.dangerBg, '--alarm-pill-text': dark ? '#2A0E0A' : '#FFFFFF',
+    // Alarm mode (spending above income). Dark: deep red band, light text. Light: solid red band with white text on a
+    // rose screen, red-edged cards; a pale pink band was too easy to miss. Fixed reds, whatever the accent colour.
+    '--alarm-bg': dark ? '#2E0F0C' : '#F4D3CD',
+    '--alarm-band': dark ? '#6B1A14' : '#B42318',
+    '--alarm-band-edge': dark ? st.danger : '#7F1610',
+    '--alarm-band-text': dark ? p.text : '#FFFFFF',
+    '--alarm-band-muted': dark ? p.muted : '#FFD7D0',
+    '--alarm-pill-bg': dark ? st.danger : '#FFFFFF',
+    '--alarm-pill-text': dark ? '#2A0E0A' : '#B42318',
+    '--alarm-card-border': dark ? '#5A1E19' : '#E7A49A',
     '--radius': radius[0] + 'px', '--radius-sm': radius[1] + 'px', '--radius-xs': radius[2] + 'px',
     '--font': (FONTS[prefs.font] ?? FONTS.modern).family,
     '--scale': String(scale),

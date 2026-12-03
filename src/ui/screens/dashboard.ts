@@ -48,9 +48,9 @@ export function dashboard(app: App) {
       notices(app),
       warnings.length ? warningCard(app, warnings, month) : null,
       monthCard(app, month, totals, budget, alarm, money),
-      yearCard(app, selYear, money),
       projectionCard(app, month, alarm, money),
       alarm ? savingsCard(app, month, money) : null,
+      yearCard(app, selYear, money),
       incomeCard(app, selYear, money),
       categoriesCard(app, month, money)),
     fab(),
@@ -143,7 +143,7 @@ function yearCard(app: App, year: number, money: (v: number, w?: boolean) => str
       goal ? h('span', { class: 'small muted' }, `Goal ${money(goal, true)} a month`) : null),
     h('div', { class: 'stat-grid', style: { borderTop: '0', paddingTop: '0' } },
       stat('Income', money(income, true)), stat('Spent', money(spent, true)),
-      stat('Saved', `${money(saved, true)}${income ? ` · ${Math.round((saved / income) * 100)}%` : ''}`, saved < 0)));
+      stat('Saved', money(saved, true), saved < 0, income ? `${Math.round((saved / income) * 100)}% of income` : null)));
 }
 
 function projectionCard(app: App, month: string, alarm: boolean, money: (v: number, w?: boolean) => string) {
