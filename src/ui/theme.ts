@@ -84,6 +84,9 @@ export function themeVars(prefs: Preferences, systemDark: boolean): Record<strin
     '--accent-tint': dark ? blend(p.card, accent, 0.3) : blend('#FFFFFF', accent, 0.14),
     '--accent-soft': dark ? blend(p.card, accent, 0.6) : blend('#FFFFFF', accent, 0.55),
     '--accent-shadow': `rgba(${ar},${ag},${ab},0.35)`,
+    // Menu bar (and the strip under it, down to the phone's edge) carries the accent colour.
+    '--nav-bg': dark ? blend(p.card, accent, 0.16) : blend('#FFFFFF', accent, 0.11),
+    '--nav-border': dark ? blend(p.card, accent, 0.4) : blend('#FFFFFF', accent, 0.32),
     '--good': st.good, '--good-bg': st.goodBg, '--warn': st.warn, '--warn-bg': st.warnBg, '--danger': st.danger, '--danger-bg': st.dangerBg,
     // Alarm mode (spending above income). Dark: deep red band, light text. Light: solid red band with white text on a
     // rose screen, red-edged cards; a pale pink band was too easy to miss. Fixed reds, whatever the accent colour.

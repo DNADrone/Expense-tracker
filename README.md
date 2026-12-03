@@ -32,6 +32,7 @@ You can also pin any date with `?today=2027-06-10` on the URL.
 npm test               # build, then 36 tests including every phase gate
 npm run check:export   # export the example year to Excel, recalculate it in LibreOffice, check for errors
 node tests/ui/smoke.mjs  # browser walkthrough with screenshots (needs Playwright + Chromium, and npm run serve)
+node tests/ui/layout.mjs # every screen fits phone widths 320–412px, menu bar flush at the bottom
 ```
 
 | Phase | Gate | How it's checked | Result |
