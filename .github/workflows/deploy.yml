@@ -1,7 +1,7 @@
 name: Test and deploy
 
-# Every push to main: build, run the tests (Phases 0–4 gates), check the Excel export opens in
-# LibreOffice with no formula errors, then publish dist/ to GitHub Pages.
+# Every push to main: build and run the tests (Phases 0–4 gates), then publish dist/ to GitHub Pages.
+# Alongside, check the Excel export opens in LibreOffice with no formula errors.
 # Pull requests run the checks without deploying.
 
 on:
@@ -20,6 +20,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,11 +30,26 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Build and run the tests
         run: npm test
+
+  # Phase 4 gate: the Excel export opens in LibreOffice with no formula errors. Runs beside the deploy
+  # (a slow LibreOffice install shouldn't hold up publishing) but still marks the run as failed if it fails.
+  excel-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
       - name: Install LibreOffice and openpyxl
         run: |
+          # Skip the man-db index rebuild, which can stall apt for many minutes on GitHub's runners.
+          echo 'set man-db/auto-update false' | sudo debconf-communicate >/dev/null 2>&1 || true
+          sudo rm -f /var/lib/man-db/auto-update
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends libreoffice-calc
-          python3 -m pip install --quiet openpyxl
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends libreoffice-calc python3-openpyxl
       - name: Excel export opens with no formula errors
         run: npm run check:export
 
@@ -41,6 +57,7 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       pages: write
       id-token: write
