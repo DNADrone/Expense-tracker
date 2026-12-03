@@ -106,6 +106,17 @@ tests/        node:test suites per phase + ui/smoke.mjs
   to bundle). Inter is used for *Modern*. All are bundled, so they work offline.
 - **"Rent received"** is the income category name, so it doesn't clash with the *Rent* expense.
 
+## To do in the next big update
+
+- **Android gesture bar colour.** The strip at the very bottom of the screen (Android's own gesture bar) doesn't
+  take the accent colour; the app's menu bar does. Android picks that colour itself for installed web apps, so it
+  needs one of: the manifest's `theme_color`/`background_color` following the theme (Android only re-reads the
+  manifest when it updates the installed app, so ship it with a version bump), and/or drawing under the gesture
+  bar edge-to-edge (`viewport-fit=cover` is already set; the menu bar already pads itself with
+  `env(safe-area-inset-bottom)`). Check on the OnePlus after installing.
+- **Cloud sync: switch from OneDrive to Google Drive** when wanted (free, no card; `drive.file` scope, OAuth
+  consent screen set to *In production* so sign-ins don't expire weekly). Until then the app runs offline only.
+
 ## Known limitations in this version
 
 - Changing the primary currency re-converts the current year only; the "from next year" option in the
