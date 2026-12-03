@@ -13,47 +13,38 @@ import sys
 import tempfile
 from pathlib import Path
 
-MACRO = """<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE script:module PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN" "module.dtd">
-<script:module xmlns:script="http://openoffice.org/2000/script" script:name="Module1" script:language="StarBasic">
-Sub RecalculateAndSave()
-  ThisComponent.calculateAll()
-  ThisComponent.store()
-  ThisComponent.close(True)
-End Sub
-</script:module>
-"""
-SCRIPT_XLB = """<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE library:library PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN" "library.dtd">
-<library:library xmlns:library="http://openoffice.org/2000/library" library:name="Standard" library:readonly="false" library:passwordprotected="false">
- <library:element library:name="Module1"/>
-</library:library>
+# LibreOffice profile setting: always recalculate Excel files when loading them (0 = always).
+REGISTRY = """<?xml version="1.0" encoding="UTF-8"?>
+<oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<item oor:path="/org.openoffice.Office.Calc/Formula/Load"><prop oor:name="OOXMLRecalcMode" oor:op="fuse"><value>0</value></prop></item>
+<item oor:path="/org.openoffice.Office.Calc/Formula/Load"><prop oor:name="ODFRecalcMode" oor:op="fuse"><value>0</value></prop></item>
+</oor:items>
 """
 ERRORS = ('#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!', '#N/A')
 
 
 def recalc(src: Path, timeout: int) -> Path:
+    """Open the workbook in LibreOffice with recalculate-on-load switched on and save it again as .xlsx,
+    so every formula's stored value is freshly computed. No macros, so nothing waits for a prompt."""
     soffice = shutil.which('soffice') or shutil.which('libreoffice')
     if not soffice:
         sys.exit('LibreOffice (soffice) is not installed')
     work = Path(tempfile.mkdtemp(prefix='xlsxcheck-'))
-    copy = work / src.name
-    shutil.copy(src, copy)
     profile = work / 'profile'
-    basic = profile / 'user' / 'basic' / 'Standard'
-    basic.mkdir(parents=True)
-    (basic / 'Module1.xba').write_text(MACRO)
-    (basic / 'script.xlb').write_text(SCRIPT_XLB)
-    (basic / 'dialog.xlb').write_text(SCRIPT_XLB.replace('script:', 'dialog:').replace('<library:element library:name="Module1"/>', ''))
-    (profile / 'user' / 'basic' / 'script.xlc').write_text(
-        '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE library:libraries PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN" "libraries.dtd">\n'
-        '<library:libraries xmlns:library="http://openoffice.org/2000/library" xmlns:xlink="http://www.w3.org/1999/xlink">\n'
-        ' <library:library library:name="Standard" xlink:href="$(USER)/basic/Standard/script.xlb/" xlink:type="simple" library:link="false"/>\n</library:libraries>\n')
+    (profile / 'user').mkdir(parents=True)
+    (profile / 'user' / 'registrymodifications.xcu').write_text(REGISTRY)
+    src_copy = work / 'in' / src.name
+    src_copy.parent.mkdir()
+    shutil.copy(src, src_copy)
+    out_dir = work / 'out'
     cmd = [soffice, f'-env:UserInstallation=file://{profile}', '--headless', '--norestore', '--nologo',
-           'vnd.sun.star.script:Standard.Module1.RecalculateAndSave?language=Basic&location=application', str(copy)]
+           '--convert-to', 'xlsx:Calc MS Excel 2007 XML', '--outdir', str(out_dir), str(src_copy)]
     env = dict(os.environ, SAL_USE_VCLPLUGIN='svp')
-    subprocess.run(cmd, check=False, timeout=timeout, env=env, capture_output=True)
-    return copy
+    r = subprocess.run(cmd, timeout=timeout, env=env, capture_output=True, text=True)
+    out = out_dir / src.name
+    if not out.exists():
+        sys.exit(f'LibreOffice did not convert the file:\n{r.stdout}\n{r.stderr}')
+    return out
 
 
 def main() -> None:
