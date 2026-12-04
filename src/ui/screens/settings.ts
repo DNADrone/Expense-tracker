@@ -9,6 +9,7 @@ import { exportYearWorkbook } from '../../export/xlsx.js';
 import { App, navBar, segmented, switchControl, topBar, ago } from '../app.js';
 import { h, icon, ICONS, type Child } from '../h.js';
 import { ACCENT_PRESETS, FONTS } from '../theme.js';
+import { checkForUpdate, forceUpdate, runningBuild } from '../updates.js';
 import { hasSampleData, removeSampleData } from '../sample.js';
 
 export function download(name: string, data: BlobPart, type: string) {
@@ -106,6 +107,8 @@ export function settingsScreen(app: App): Child {
         h('p', { class: 'small muted', style: { margin: 0 } }, 'The sample entries and recurring payments can be removed in one go. Your own entries are kept.'),
         h('button', { class: 'btn secondary', type: 'button', onclick: async () => { await app.act(() => removeSampleData(app.repo)); sessionStorage.removeItem('et.today'); app.invalidate(); app.toast('Sample data removed'); app.render(); } }, 'Remove sample data')) : null,
 
+      appVersionCard(app),
+
       h('p', { class: 'tiny muted', style: { textAlign: 'center', margin: '8px 0 0' } }, `Expense Tracker ${APP_VERSION} · data in OneDrive › Apps › Expense Tracker · All Time from ${dateLong(INCEPTION_DATE)}`)),
     navBar(app, 'settings'),
   ];
@@ -176,3 +179,35 @@ export function currencyScreen(app: App): Child {
 }
 
 export { ago, isoDate };
+
+const builtLabel = (b: { version: string; builtAt: string }) => {
+  const d = new Date(b.builtAt);
+  const when = isNaN(d.getTime()) ? '' : ` · ${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+  return `${b.version.slice(0, 7)}${when}`;
+};
+
+/** App version: what this phone runs, whether the website has newer, and a button that reloads every app file fresh. */
+function appVersionCard(app: App) {
+  const mineEl = h('span', null, 'This phone: …');
+  const webEl = h('span', null, ' · checking for updates…');
+  void runningBuild().then((b) => { mineEl.textContent = `This phone: ${b ? builtLabel(b) : 'unknown'}`; });
+  void checkForUpdate().then((r) => {
+    webEl.textContent = r === 'latest' ? ' · up to date' : r === 'newer' ? ' · a newer version is ready: tap Update app now' : r === 'offline' ? " · offline, can't check" : '';
+  });
+  const btn = h('button', { class: 'btn secondary', type: 'button' }, 'Update app now') as HTMLButtonElement;
+  btn.onclick = async () => {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    btn.textContent = 'Updating…';
+    if ((await forceUpdate()) === 'offline') {
+      btn.disabled = false;
+      btn.textContent = 'Update app now';
+      app.toast('No connection. Try again when online.');
+    }
+  };
+  return h('section', { class: 'card', 'aria-labelledby': 'ver-h' },
+    h('h2', { id: 'ver-h' }, 'App version'),
+    h('p', { class: 'small muted', style: { margin: 0 } }, mineEl, webEl),
+    h('p', { class: 'tiny muted', style: { margin: 0 } }, 'Updates arrive on their own when the app is opened or brought back. If it seems stuck on an old version, this reloads every app file fresh from the website. Your entries and settings are kept.'),
+    btn);
+}

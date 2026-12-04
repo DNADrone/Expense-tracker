@@ -105,6 +105,11 @@ tests/        node:test suites per phase + ui/smoke.mjs
   Little visitors sets how often: Rarely (5–10 min), Sometimes (2–4 min, default), Often (about once a minute) or
   Lots (20–40 s). Each has its own gait and extras (squeaks, tweets, a waving cat, a ribbit, a bouncing hedgehog ball);
   tapping one makes it leap away in a puff of dust.
+- **Updates:** the app checks for a new version whenever it's opened or brought back from the background (and every
+  half hour), offers "Update now", and otherwise switches over the next time it goes to the background (never while an
+  entry is half-typed) or the next time it starts. Settings › App version shows the build on the phone, whether the
+  website has a newer one, and an **Update app now** button that reloads every app file fresh (entries and settings are
+  kept; needs a connection).
 - **Low-savings warning:** when the month-end projection leaves less than a chosen share of the month's income
   (5–25%, 10% by default; switch and level in Settings), the jar card shows a trembling coin stack with a warning
   sign, the jar marks where the water is heading, and a line says what will be left.

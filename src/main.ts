@@ -19,6 +19,7 @@ import { categoriesScreen } from './ui/screens/categories.js';
 import { settingsScreen, backupsScreen, currencyScreen } from './ui/screens/settings.js';
 import { appearanceScreen } from './ui/screens/appearance.js';
 import { h } from './ui/h.js';
+import { startUpdates } from './ui/updates.js';
 
 async function loadConfig(): Promise<AppConfig> {
   const redirectUri = location.origin + location.pathname;
@@ -116,19 +117,7 @@ async function start() {
   if (!store.persistent) app.toast("This browser view can't keep data: anything you enter will be gone when you close it", undefined, 12000);
   else if (framed) app.toast('Preview inside Claude: no install, OneDrive, exchange rates or downloads here. Data stays on this device.', undefined, 10000);
 
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    try {
-      const reg = await navigator.serviceWorker.register('./sw.js');
-      reg.addEventListener('updatefound', () => {
-        const worker = reg.installing;
-        worker?.addEventListener('statechange', () => {
-          if (worker.state === 'installed' && navigator.serviceWorker.controller) app.toast('A new version is ready', { label: 'Update now', run: () => { worker.postMessage('skipWaiting'); } }, 15000);
-        });
-      });
-      let reloaded = false;
-      navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
-    } catch (e) { console.warn('Service worker not registered', e); }
-  }
+  void startUpdates(app);
 }
 
 start().catch((e) => {
