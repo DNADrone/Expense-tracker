@@ -329,7 +329,7 @@ body.alarm-on .jar-amount { color: var(--danger); }
 @keyframes fa-slosh{from{transform:translateX(0)}to{transform:translateX(-60px)}}
 @keyframes fa-rattle{0%,82%,100%{transform:rotate(0)}84%{transform:rotate(-4deg)}86%{transform:rotate(4deg)}88%{transform:rotate(-3deg)}90%{transform:rotate(2.5deg)}92%{transform:rotate(-1.5deg)}94%{transform:rotate(0)}}
 .fa-rattle{transform-box:fill-box;transform-origin:50% 100%;animation:fa-rattle 5s ease-in-out infinite}
-@keyframes fa-lid{0%,82%,96%,100%{transform:translateY(0)}85%{transform:translate(2px,-5px) rotate(-6deg)}88%{transform:translate(-1px,-2px) rotate(4deg)}91%{transform:translate(1px,-4px) rotate(-3deg)}}
+@keyframes fa-lid{0%,82%,96%,100%{transform:translateY(0)}85%{transform:translate(1px,-3px) rotate(-3deg)}88%{transform:translateY(0)}91%{transform:translate(-1px,-1.5px) rotate(2deg)}93%{transform:translateY(0)}}
 .fa-lid{transform-box:fill-box;transform-origin:center;animation:fa-lid 5s ease-in-out infinite}
 @keyframes fa-crack-a{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes fa-crack-b{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}

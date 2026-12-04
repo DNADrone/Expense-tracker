@@ -22,6 +22,16 @@ function goalMark(gy: number, reached: boolean, pole: string): string {
     : `<path d="M92.8 ${top} L108 ${mid} L92.8 ${low} Z" fill="none" stroke="#F5C04A" stroke-width="1.6" stroke-linejoin="round"/>`}`;
 }
 
+/** The jar's neck rim with its twine bow, and the screw lid sitting on the neck. Fixed markup only. */
+function jarLid(fill: string, line: string, cls = ''): string {
+  const ridges = [38, 44, 50, 56, 62, 68, 74, 80].map((x) => `<path d="M${x} 12 V20" stroke="${line}" stroke-opacity=".28" stroke-width="1.4" stroke-linecap="round"/>`).join('');
+  return `<rect x="32" y="29" width="56" height="6" rx="3" fill="var(--card)" stroke="${line}" stroke-width="1.8"/>`
+    + `<path d="M32 32 H88" stroke="#C9A36B" stroke-width="2.2"/>`
+    + `<path d="M60 32 C52 24 48 34 56 34 M60 32 C68 24 72 34 64 34 M58 34 L55 43 M62 34 L65 43" fill="none" stroke="#C9A36B" stroke-width="2" stroke-linecap="round"/>`
+    + `<g${cls ? ` class="${cls}"` : ''}><rect x="29" y="8" width="62" height="17" rx="4.5" fill="${fill}" stroke="${line}" stroke-width="2"/>${ridges}`
+    + `<path d="M33 11 H87" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round"/><rect x="48" y="5" width="24" height="4" rx="2" fill="${line}"/></g>`;
+}
+
 /** Savings jar. level 0–1 (left over ÷ income), goal 0–1 or null. animate adds the one-off fill. */
 /** low: the low-savings warning is on; projLevel is where the water is heading by month-end (0–1). The coins stop
  *  dropping in, and a dashed amber line with a sinking chevron marks the projected level. */
@@ -55,7 +65,7 @@ export function calmJar(opts: { level: number; goal: number | null; dark: boolea
           <path class="fd-sink" d="M56 ${n(s0 - 4)} l4 4 4 -4" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : '';
   return `<svg width="124" height="176" viewBox="0 -26 120 176" aria-hidden="true" style="--drop: ${drop}px; --rise: ${rise}px">
           <defs>
-            <clipPath id="fd-jar"><path d="M24 40 Q10 50 10 70 V128 Q10 144 26 144 H94 Q110 144 110 128 V70 Q110 50 96 40 Z"/></clipPath>
+            <clipPath id="fd-jar"><path d="M37 24 V31 C37 38 12 42 10 64 V128 Q10 144 26 144 H94 Q110 144 110 128 V64 C108 42 83 38 83 31 V24 Z"/></clipPath>
             <linearGradient id="fd-glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".22"/><stop offset=".35" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".8" stop-color="#FFFFFF" stop-opacity=".06"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".18"/></linearGradient>
             <radialGradient id="fd-coin" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#FFE7A3"/><stop offset=".6" stop-color="#F2C46B"/><stop offset="1" stop-color="#C9922E"/></radialGradient>
           </defs>
@@ -64,11 +74,6 @@ export function calmJar(opts: { level: number; goal: number | null; dark: boolea
           <g class="fd-twinkle" style="animation-delay: .8s"><path d="M112 4 L113 7 L116 8 L113 9 L112 12 L111 9 L108 8 L111 7 Z" fill="#FFE08A"/></g>
           <g class="fd-twinkle" style="animation-delay: 1.6s"><path d="M114 60 L115 63 L118 64 L115 65 L114 68 L113 65 L110 64 L113 63 Z" fill="#FFF4C2"/></g>
 
-          <rect x="28" y="6" width="64" height="16" rx="5" fill="var(--data-soft)" stroke="${line}" stroke-width="2"/>
-          <rect x="47" y="10" width="26" height="4" rx="2" fill="${line}"/>
-          <rect x="34" y="22" width="52" height="12" fill="var(--card)" stroke="${line}" stroke-width="2"/>
-          <path d="M34 28 H86" stroke="#C9A36B" stroke-width="2.5"/>
-          <path d="M60 28 C52 20 48 30 56 30 M60 28 C68 20 72 30 64 30 M58 30 L54 40 M62 30 L66 40" fill="none" stroke="#C9A36B" stroke-width="2" stroke-linecap="round"/>
 
           <g clip-path="url(#fd-jar)">
             <rect x="0" y="0" width="120" height="150" fill="${glass}"/>
@@ -94,10 +99,11 @@ export function calmJar(opts: { level: number; goal: number | null; dark: boolea
 
           ${drops}
 
-          <path d="M24 40 Q10 50 10 70 V128 Q10 144 26 144 H94 Q110 144 110 128 V70 Q110 50 96 40" fill="none" stroke="${line}" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M37 24 V31 C37 38 12 42 10 64 V128 Q10 144 26 144 H94 Q110 144 110 128 V64 C108 42 83 38 83 31 V24" fill="none" stroke="${line}" stroke-width="2.5" stroke-linejoin="round"/>
+          ${jarLid('var(--data-soft)', line)}
           <path class="fd-shine" d="M20 70 V118" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".55"/>
           <path class="fd-shine" d="M27 60 V66" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".45" style="animation-delay: .4s"/>
-          <path d="M96 44 C106 50 110 58 104 66" fill="none" stroke="#C9A36B" stroke-width="1.5"/>
+          <path d="M86 34 C102 40 110 54 104 66" fill="none" stroke="#C9A36B" stroke-width="1.5"/>
           <g transform="translate(98 64)"><g class="fd-tag"><rect x="0" y="0" width="22" height="16" rx="3" fill="#FFF7E6" stroke="#C9A36B" stroke-width="1"/><circle cx="4" cy="4" r="1.4" fill="#C9A36B"/><text x="12.5" y="12" font-size="8" font-weight="800" fill="#7A4A0C" text-anchor="middle" font-family="inherit">${label}</text></g></g>
           <ellipse cx="60" cy="149" rx="46" ry="3" fill="#000000" opacity=".12"/>
           </g>
@@ -118,12 +124,10 @@ export function crackedJar(opts: { goal: number | null; dark: boolean; elapsed: 
   const line = opts.dark ? '#A08C80' : '#A48E82';
   return `<svg class="fa-glow" width="124" height="186" viewBox="0 -6 120 186" aria-hidden="true" style="overflow: visible">
           <defs>
-            <clipPath id="fa-jar"><path d="M24 40 Q10 50 10 70 V128 Q10 144 26 144 H94 Q110 144 110 128 V70 Q110 50 96 40 Z"/></clipPath>
+            <clipPath id="fa-jar"><path d="M37 24 V31 C37 38 12 42 10 64 V128 Q10 144 26 144 H94 Q110 144 110 128 V64 C108 42 83 38 83 31 V24 Z"/></clipPath>
             <radialGradient id="fa-coin" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#FFE7A3"/><stop offset=".6" stop-color="#F2C46B"/><stop offset="1" stop-color="#C9922E"/></radialGradient>
           </defs>
           <g class="fa-tremble"><g class="fa-rattle">
-            <g class="fa-lid"><rect x="28" y="6" width="64" height="16" rx="5" fill="var(--danger-soft)" stroke="${line}" stroke-width="2" transform="rotate(-8 60 14)"/></g>
-            <rect x="34" y="22" width="52" height="12" fill="var(--card)" stroke="${line}" stroke-width="2"/>
             <g clip-path="url(#fa-jar)">
               <rect x="0" y="0" width="120" height="150" fill="${glass}"/>
               <g class="${drainClass}" style="animation-delay: ${delay}ms">
@@ -132,7 +136,8 @@ export function crackedJar(opts: { goal: number | null; dark: boolean; elapsed: 
               <ellipse cx="58" cy="138" rx="9" ry="3.5" fill="url(#fa-coin)" stroke="#B9822A" stroke-width="1"/>
               ${opts.goal ? goalMark(gy, false, 'var(--muted)') : ''}
             </g>
-            <path d="M24 40 Q10 50 10 70 V128 Q10 144 26 144 H94 Q110 144 110 128 V70 Q110 50 96 40" fill="none" stroke="${line}" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M37 24 V31 C37 38 12 42 10 64 V128 Q10 144 26 144 H94 Q110 144 110 128 V64 C108 42 83 38 83 31 V24" fill="none" stroke="${line}" stroke-width="2.5" stroke-linejoin="round"/>
+            ${jarLid('var(--danger-soft)', line, 'fa-lid')}
             <path class="fa-crackglow" d="M74 44 L66 62 L78 72 L64 92 L72 100 L62 116 L66 128 L60 140 M66 62 L54 66 L48 60 M64 92 L52 90 L46 98 M72 100 L84 106 L90 102" fill="none" stroke="var(--danger)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
             <path class="${crackClass}" style="animation-delay: ${delay}ms" pathLength="1" d="M74 44 L66 62 L78 72 L64 92 L72 100 L62 116 L66 128 L60 140" fill="none" stroke="${line}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
             <path class="${crack2Class}" style="animation-delay: ${delay2}ms" pathLength="1" d="M66 62 L54 66 L48 60 M64 92 L52 90 L46 98 M72 100 L84 106 L90 102" fill="none" stroke="${line}" stroke-width="1.5" stroke-linecap="round"/>
