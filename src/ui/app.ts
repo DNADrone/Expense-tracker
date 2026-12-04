@@ -92,6 +92,7 @@ export class App {
     this.root.replaceChildren(...nodes);
     if (pathChanged) { window.scrollTo(0, 0); this.lastPath = this.route.path; }
     else window.scrollTo(0, scroll);
+    dispatchEvent(new CustomEvent('et:rendered', { detail: { pathChanged } }));
     if (focusKey) {
       const el = this.root.querySelector<HTMLElement>(`[data-k="${CSS.escape(focusKey)}"]`);
       if (el) { el.focus({ preventScroll: true }); if (sel && el instanceof HTMLInputElement) try { el.setSelectionRange(sel[0], sel[1]); } catch { /* not a text input */ } }

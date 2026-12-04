@@ -322,15 +322,32 @@ const LABEL: Record<string, string> = {
   spider: 'spider', bat: 'bat', rat: 'rat', crow: 'crow', roach: 'cockroach', snake: 'snake', ghost: 'ghost', wasp: 'wasp', blackcat: 'black cat',
 };
 
+// Where a visitor lives. card: on the edge of a card, so its layer sits at that card's place on the page, scrolls with
+// it and goes when the screen changes. page: flies or crawls over the page, so its layer scrolls with the page and
+// follows to the next screen. nav: walks along the bottom bar, which never scrolls, so its layer is fixed.
+type Kind = 'card' | 'page' | 'nav';
+const KIND: Record<string, Kind> = {
+  snail: 'card', ladybird: 'card', bird: 'card', crow: 'card',
+  mouse: 'nav', cat: 'nav', frog: 'nav', hedgehog: 'nav', squirrel: 'nav', rat: 'nav', snake: 'nav', blackcat: 'nav',
+};
+/** Room above a card's top edge inside a card layer (the sparrow perches 60px tall). */
+const CARD_PAD = 70;
+
 let layer: HTMLElement | null = null;
+let anchor: { kind: Kind; cardIndex: number } | null = null;
 let hideTimer: ReturnType<typeof setTimeout> | null = null;
 let nextTimer: ReturnType<typeof setTimeout> | null = null;
 let last = '';
 
-function spots(dark: boolean): Spots {
-  // Perch on the cards actually on screen; walk along the top of the menu bar.
-  const cards = [...document.querySelectorAll<HTMLElement>('#app .card')].map((c) => c.getBoundingClientRect()).filter((r) => r.top > 70 && r.top < innerHeight - 200);
-  const a = cards[0]?.top ?? 140, b = cards[1]?.top ?? Math.min(innerHeight - 220, a + 220);
+/** Cards whose top edge is on screen, with their index among all cards. */
+function visibleCards() {
+  return [...document.querySelectorAll<HTMLElement>('#app .card')].map((c, i) => ({ i, r: c.getBoundingClientRect() })).filter(({ r }) => r.top > 70 && r.top < innerHeight - 200);
+}
+
+/** onCard: the visitor's layer starts CARD_PAD above its card, so card spots are measured from there. */
+function spots(dark: boolean, onCard: boolean): Spots {
+  const cards = visibleCards().map(({ r }) => r);
+  const a = onCard ? CARD_PAD : cards[0]?.top ?? 140, b = onCard ? CARD_PAD : cards[1]?.top ?? Math.min(innerHeight - 220, a + 220);
   const hasNav = !!document.querySelector('#app .nav');
   const H = innerHeight;
   return {
@@ -369,7 +386,26 @@ export function hideVisitor() {
   hideTimer = null;
   layer?.remove();
   layer = null;
+  anchor = null;
 }
+
+function placeOnCard(el: HTMLElement, card: Element) {
+  const top = card.getBoundingClientRect().top + scrollY - CARD_PAD;
+  el.style.top = `${Math.round(top)}px`;
+  el.style.height = `${CARD_PAD + 26}px`;
+}
+
+/** After every redraw: card visitors follow their card (or leave with the screen); page visitors come along to a new screen. */
+function afterRender(pathChanged: boolean) {
+  if (!layer || !anchor) return;
+  if (anchor.kind === 'card') {
+    const card = pathChanged ? null : document.querySelectorAll('#app .card')[anchor.cardIndex];
+    if (card) placeOnCard(layer, card); else hideVisitor();
+  } else if (anchor.kind === 'page' && pathChanged) {
+    layer.style.top = `${Math.round(scrollY)}px`;
+  }
+}
+addEventListener('et:rendered', (e) => afterRender(!!(e as CustomEvent<{ pathChanged: boolean }>).detail?.pathChanged));
 
 /** Show one visitor now. name: a specific animal, or a random one for the current mode. */
 export function showVisitor(app: App, name?: string): boolean {
@@ -381,9 +417,15 @@ export function showVisitor(app: App, name?: string): boolean {
   let pick = name && (CUTE[name] || SPOOKY[name]) ? name : names[Math.floor(Math.random() * names.length)];
   if (!name && pick === last) pick = names[(names.indexOf(pick) + 1) % names.length];
   last = pick;
-  const art = (CUTE[pick] || SPOOKY[pick])(spots(document.documentElement.dataset.theme === 'dark'));
+  let kind: Kind = KIND[pick] ?? 'page';
+  const vis = visibleCards();
+  const target = kind === 'card' ? (pick === 'ladybird' ? vis[1] ?? vis[0] : vis[0]) : undefined;
+  if (kind === 'card' && !target) kind = 'page';
+  const art = (CUTE[pick] || SPOOKY[pick])(spots(document.documentElement.dataset.theme === 'dark', kind === 'card'));
   const el = document.createElement('div');
-  el.className = 'cr-layer';
+  el.className = kind === 'nav' ? 'cr-layer' : 'cr-layer cr-abs';
+  if (kind === 'card') placeOnCard(el, document.querySelectorAll('#app .card')[target!.i]);
+  else if (kind === 'page') { el.style.top = `${Math.round(scrollY)}px`; el.style.height = `${innerHeight}px`; }
   el.setAttribute('aria-live', 'polite');
   const tpl = document.createElement('template');
   tpl.innerHTML = art;
@@ -394,6 +436,7 @@ export function showVisitor(app: App, name?: string): boolean {
   });
   document.body.appendChild(el);
   layer = el;
+  anchor = { kind, cardIndex: target?.i ?? -1 };
   hideTimer = setTimeout(hideVisitor, DURATION[pick] ?? 6000);
   void app;
   return true;

@@ -105,6 +105,9 @@ tests/        node:test suites per phase + ui/smoke.mjs
   Little visitors sets how often: Rarely (5–10 min), Sometimes (2–4 min, default), Often (about once a minute) or
   Lots (20–40 s). Each has its own gait and extras (squeaks, tweets, a waving cat, a ribbit, a bouncing hedgehog ball);
   tapping one makes it leap away in a puff of dust.
+  Visitors on a card's edge (snail, ladybird, sparrow, crow) scroll with that card and leave when the screen changes;
+  flyers (and the spider and roach) scroll with the page and may carry on to the next screen; ground walkers stay
+  on the bottom bar and may carry on too.
 - **Updates:** the app checks for a new version whenever it's opened or brought back from the background (and every
   half hour), offers "Update now", and otherwise switches over the next time it goes to the background (never while an
   entry is half-typed) or the next time it starts. Settings › App version shows the build on the phone, whether the

@@ -423,6 +423,8 @@ body.alarm-on .jar-amount { color: var(--danger); }
 
 /* Visitors */
 .cr-layer { position: fixed; top: 0; bottom: 0; left: 50%; width: 100%; max-width: 430px; transform: translateX(-50%); overflow: hidden; pointer-events: none; z-index: 30; }
+/* Card and page visitors scroll with the page: their layer sits at a place in the document (top and height set inline). */
+.cr-layer.cr-abs { position: absolute; bottom: auto; z-index: 15; }
 
 /* Visitors: tiny animals that turn up now and then. Each appearance remounts, so animations restart. */
 .cr-btn{position:absolute;left:0;top:0;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;line-height:0}
