@@ -80,7 +80,8 @@ src/data/     Repo (IndexedDB working copy) and actions (every change goes throu
 src/sync/     Auth (OAuth 2 PKCE, refresh tokens), Drive (Graph app folder), SyncEngine
 src/export/   minimal ZIP reader/writer and the Excel exporter (fills the v2 template)
 src/ui/       h() DOM helper, theme, App shell, charts, screens/, art (jar, gauge), plant (All Time),
-              receipt (after saving an expense), visitors (the little animals)
+              celebrate (the animation after saving an entry; artwork in celebrate-art.ts), pace (the
+              gauge's since-yesterday badge), visitors (the little animals)
 public/       index.html, styles, service worker, manifest, icons, fonts, Excel template
 tests/        node:test suites per phase + ui/smoke.mjs
 ```
@@ -95,6 +96,11 @@ tests/        node:test suites per phase + ui/smoke.mjs
 - **Backups:** weekly copies in `backups/`, the last 8 kept; restore from Settings › Backups.
 - **Exchange rates:** Frankfurter (ECB data), fetched when you save a foreign amount and cached. Offline,
   the entry is saved and converted when you're back online. You can type your own rate.
+- **After saving:** a new expense plays an animation picked from its category (receipt, bill on a plate, punched
+  ticket, shopping bag or stamped bill), a new income one from its type (pay packet, piggy bank or coins into the
+  jar), each in a random variant, then a summary with Undo.
+- **Pace badge:** on the budget gauge, a small animation shows whether spending sped up or slowed down since
+  yesterday; which of the four animations it uses changes every day.
 - **Alarm mode:** when spending is above the month's income (received or still due), every page turns red:
   a strip at the top linking to Home, red data colours, a red dot on Home. The dashboard shows the same cards
   either way; only the look changes (the jar cracks and drains).

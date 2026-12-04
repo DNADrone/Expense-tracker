@@ -367,7 +367,7 @@ export function showVisitor(app: App, name?: string): boolean {
 export function startVisitors(app: App) {
   const schedule = (ms: number) => { if (nextTimer) clearTimeout(nextTimer); nextTimer = setTimeout(tick, ms); };
   const tick = () => {
-    const busy = document.hidden || navigator.webdriver || !!document.querySelector('.sheet-backdrop, .receipt-wrap') || app.route.name === 'add' || app.route.name === 'edit';
+    const busy = document.hidden || navigator.webdriver || !!document.querySelector('.sheet-backdrop, .receipt-wrap, .cb-wrap') || app.route.name === 'add' || app.route.name === 'edit';
     if (!app.repo.prefs.visitors || busy) { schedule(30_000); return; }
     showVisitor(app);
     schedule(120_000 + Math.random() * 120_000);

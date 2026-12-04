@@ -9,6 +9,19 @@ export function svgFrom(markup: string): Element {
 
 const n = (x: number) => (Math.round(x * 10) / 10).toString();
 
+/** The savings goal on the jar: a gold line with a dark edge (readable on water and glass) and a flag, filled with a
+ *  tick once the goal is reached, an outline while it isn't. */
+function goalMark(gy: number, reached: boolean, pole: string): string {
+  const y = n(gy), top = n(gy - 23), mid = n(gy - 18.5), low = n(gy - 14);
+  return `<path d="M10 ${y} H110" stroke="#5A3A0E" stroke-opacity=".45" stroke-width="4.2"/>
+    <path d="M10 ${y} H110" stroke="#F5C04A" stroke-width="2.2"/>
+    <path d="M92 ${y} V${top}" stroke="${pole}" stroke-width="1.6" stroke-linecap="round"/>
+    ${reached
+    ? `<path d="M92.8 ${top} L108 ${mid} L92.8 ${low} Z" fill="#F5C04A" stroke="#B9822A" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M96 ${n(gy - 18.4)} l2 2 3.8 -3.8" fill="none" stroke="#5A3A0E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`
+    : `<path d="M92.8 ${top} L108 ${mid} L92.8 ${low} Z" fill="none" stroke="#F5C04A" stroke-width="1.6" stroke-linejoin="round"/>`}`;
+}
+
 /** Savings jar. level 0–1 (left over ÷ income), goal 0–1 or null. animate adds the one-off fill. */
 export function calmJar(opts: { level: number; goal: number | null; dark: boolean; elapsed: number | null; label: string }): string {
   const f = Math.max(0.04, Math.min(1, opts.level));
@@ -54,8 +67,7 @@ export function calmJar(opts: { level: number; goal: number | null; dark: boolea
               <circle class="fd-bubble" cx="76" cy="140" r="2" fill="#FFFFFF" opacity=".6" style="animation-delay: 1.7s"/>
               <circle class="fd-bubble" cx="94" cy="140" r="1.4" fill="#FFFFFF" opacity=".6" style="animation-delay: 2.4s"/>
             </g>
-            <path d="M12 ${goalY} H108" stroke="#FFFFFF" stroke-width="1.4" stroke-dasharray="4 3" opacity="${goalOpacity}"/>
-            <text x="104" y="${n(gy - 3)}" font-size="8" font-weight="700" fill="#FFFFFF" text-anchor="end" font-family="inherit" opacity="${goalOpacity}">goal</text>
+            <g opacity="${goalOpacity}">${goalMark(gy, opts.level >= (opts.goal ?? 0), '#5A3A0E')}</g>
             <rect x="0" y="0" width="120" height="150" fill="url(#fd-glass)"/>
           </g>
 
@@ -99,8 +111,7 @@ export function crackedJar(opts: { goal: number | null; dark: boolean; elapsed: 
                 <path class="fa-slosh" d="M-120 128 q15 -5 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V240 H-120 Z" fill="var(--danger)"/>
               </g>
               <ellipse cx="58" cy="138" rx="9" ry="3.5" fill="url(#fa-coin)" stroke="#B9822A" stroke-width="1"/>
-              <path d="M12 ${goalY} H108" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="4 3" opacity=".7"/>
-              <text x="104" y="${n(gy - 4)}" font-size="8" font-weight="700" fill="var(--muted)" text-anchor="end" font-family="inherit">goal</text>
+              ${opts.goal ? goalMark(gy, false, 'var(--muted)') : ''}
             </g>
             <path d="M24 40 Q10 50 10 70 V128 Q10 144 26 144 H94 Q110 144 110 128 V70 Q110 50 96 40" fill="none" stroke="${line}" stroke-width="2.5" stroke-linejoin="round"/>
             <path class="${crackClass}" style="animation-delay: ${delay}ms" pathLength="1" d="M74 44 L66 62 L78 72 L64 92 L72 100 L62 116 L66 128 L60 140" fill="none" stroke="${line}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
@@ -128,7 +139,7 @@ export function nightSky(c1: string, sky: string): string {
 }
 
 /** Half-ring budget gauge with a tick for today's pace. used and pace are fractions of the budget. */
-export function gauge(opts: { used: number; pace: number; pctLabel: string; sub: string; over: boolean }): string {
+export function gauge(opts: { used: number; pace: number; pctLabel: string; sub: string; over: boolean; usedYesterday?: number | null; sweep?: number | null }): string {
   const f = Math.max(0, Math.min(1, opts.used));
   const a = Math.PI * (1 - f);
   const ex = n(110 + 90 * Math.cos(a)), ey = n(110 - 90 * Math.sin(a));
@@ -137,10 +148,18 @@ export function gauge(opts: { used: number; pace: number; pctLabel: string; sub:
   const c = Math.cos(p);
   const tx = n(110 + 112 * c), ty = n(110 - 112 * Math.sin(p) + (Math.abs(c) > 0.5 ? 4 : 0));
   const anchor = c > 0.3 ? 'start' : c < -0.3 ? 'end' : 'middle';
-  const arc = f > 0.001 ? `<path d="M20 110 A90 90 0 0 1 ${ex} ${ey}" fill="none" stroke="var(--data)" stroke-width="18" stroke-linecap="round"/>` : '';
+  // Yesterday's spending: a pulsing hollow dot, and the arc sweeps from there to today (sweep = ms since the screen opened).
+  const fy = opts.usedYesterday === null || opts.usedYesterday === undefined ? null : Math.max(0, Math.min(1, opts.usedYesterday));
+  const from = fy !== null && f > 0.001 ? Math.min(100, (fy / f) * 100) : 0;
+  const sweep = opts.sweep !== null && opts.sweep !== undefined && fy !== null
+    ? ` class="gauge-sweep" pathLength="100" style="--from: ${n(from)}; animation-delay: ${Math.round(300 - opts.sweep)}ms"` : '';
+  const arc = f > 0.001 ? `<path${sweep} d="M20 110 A90 90 0 0 1 ${ex} ${ey}" fill="none" stroke="var(--data)" stroke-width="18" stroke-linecap="round"/>` : '';
+  const ay = fy !== null ? Math.PI * (1 - fy) : 0;
+  const ghost = fy !== null ? `<circle class="gauge-ghost" cx="${n(110 + 90 * Math.cos(ay))}" cy="${n(110 - 90 * Math.sin(ay))}" r="5" fill="var(--card)" stroke="var(--text)" stroke-width="2"/>` : '';
   return `<svg width="300" height="150" viewBox="-40 -22 300 142" aria-hidden="true" style="max-width: 100%; height: auto">
     <path d="M20 110 A90 90 0 0 1 200 110" fill="none" stroke="var(--divider)" stroke-width="18" stroke-linecap="round"/>
     ${arc}
+    ${ghost}
     <line x1="${ix}" y1="${iy}" x2="${ox}" y2="${oy}" stroke="var(--text)" stroke-width="3" stroke-linecap="round"/>
     ${anchor === 'middle' ? `<text x="${tx}" y="${ty}" font-size="11" font-weight="600" fill="var(--muted)" text-anchor="middle">Today's pace</text>`
       : `<text x="${tx}" y="${n(Number(ty) - 6)}" font-size="11" font-weight="600" fill="var(--muted)" text-anchor="${anchor}"><tspan x="${tx}">Today's</tspan><tspan x="${tx}" dy="12">pace</tspan></text>`}

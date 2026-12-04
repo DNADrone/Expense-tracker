@@ -34,25 +34,25 @@ await page.fill('#amount', '18.05');
 await page.fill('#note', 'Smoke test shop');
 await shot('03-add-expense', false);
 await page.click('text=Save expense');
-await page.waitForSelector('.receipt-wrap');
-if (!(await page.isVisible('.receipt >> text=Smoke test shop'))) fail('receipt does not show the new expense');
+await page.waitForSelector('.cb-wrap');
+if (!(await page.isVisible('.cb-wrap >> text=Smoke test shop'))) fail('the save animation does not show the new expense');
 await page.waitForTimeout(1200);
 await shot('03b-receipt', false);
-await page.click('.receipt-actions >> text=Done');
+await page.click('.cb-actions >> text=Done');
 await go('#/transactions');
 if (!(await page.isVisible('text=Smoke test shop'))) fail('new entry not listed');
 
-// Undo straight from the receipt
+// Undo straight from the save animation
 await go('#/add');
 await page.waitForSelector('#amount');
 await page.fill('#amount', '3.50');
 await page.fill('#note', 'Undo me please');
 await page.click('text=Save expense');
-await page.waitForSelector('.receipt-wrap');
-await page.click('.receipt-actions >> text=Undo');
+await page.waitForSelector('.cb-wrap');
+await page.click('.cb-actions >> text=Undo');
 await page.waitForTimeout(300);
 await go('#/transactions');
-if (await page.isVisible('text=Undo me please')) fail('receipt Undo did not remove the entry');
+if (await page.isVisible('text=Undo me please')) fail('Undo did not remove the entry');
 await shot('04-transactions');
 
 // Edit it, then delete with undo
@@ -80,7 +80,11 @@ await page.fill('#amount', '100');
 await page.click('text=April 2027');
 await shot('05-add-income', false);
 await page.click('text=Save income');
-await page.waitForTimeout(300);
+await page.waitForSelector('.cb-wrap');
+if (!(await page.isVisible('.cb-wrap >> text=Left over this month'))) fail('income save animation missing its summary');
+await page.waitForTimeout(1500);
+await shot('05b-income-saved', false);
+await page.click('.cb-actions >> text=Done');
 
 // Recurring payment instance sheet
 await go('#/transactions');
@@ -105,8 +109,8 @@ await page.waitForSelector('#amount');
 await page.fill('#amount', '2600');
 await page.fill('#note', 'New laptop');
 await page.click('text=Save expense');
-await page.waitForSelector('.receipt-wrap');
-await page.click('.receipt-actions >> text=Done');
+await page.waitForSelector('.cb-wrap');
+await page.click('.cb-actions >> text=Done');
 await go('#/');
 if (!(await page.isVisible('text=Spending above income'))) fail('alarm mode not shown');
 await page.waitForTimeout(3400);

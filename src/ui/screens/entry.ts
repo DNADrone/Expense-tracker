@@ -4,7 +4,7 @@ import { RATE_SOURCE } from '../../core/currency.js';
 import type { Category, CategoryType } from '../../core/schema.js';
 import { crossingMessage } from '../../core/warnings.js';
 import { Ledger } from '../../core/model.js';
-import { showReceipt } from '../receipt.js';
+import { celebrateExpense, celebrateIncome } from '../celebrate.js';
 import type { Transaction } from '../../core/schema.js';
 import { addTransaction, deleteTransaction, findTransaction, undoDelete, updateCategory, updateTransaction, type TransactionInput } from '../../data/actions.js';
 import { App, segmented } from '../app.js';
@@ -132,8 +132,9 @@ export function entryScreen(app: App) {
     });
     const msg = d.kind === 'expense' ? crossingMessage(before, app.ledger, input.countsIn || monthOf(input.date), input.categoryId, app.repo.prefs.warnAt) : null;
     app.back('#/');
-    // A new expense prints a receipt (with the budget left and Undo); everything else gets the usual toast.
-    if (added && d.kind === 'expense' && amt !== null) showReceipt(app, added, msg);
+    // A new entry plays a little animation picked from its category (with Undo); edits get the usual toast.
+    if (added && amt !== null && d.kind === 'expense') celebrateExpense(app, added, msg);
+    else if (added && amt !== null && d.kind === 'income') celebrateIncome(app, added);
     else app.toast(msg ?? (amt === null ? 'Saved. It will be converted when you are online.' : editing ? 'Changes saved' : 'Saved'));
   };
 

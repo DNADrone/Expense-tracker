@@ -19,11 +19,20 @@ function elapsedSince(app: App): number | null {
   return e < GROW_MS ? e : null;
 }
 
+/** The year the All Time screen shows (picked in its header): the current year if it has data, else the latest. */
+export function plantYears(app: App): { years: number[]; year: number } | null {
+  const years = app.ledger.years.filter((y) => y >= Number(INCEPTION_MONTH.slice(0, 4)));
+  if (!years.length) return null;
+  const pick = app.ui.plantYear as number | undefined;
+  const year = pick !== undefined && years.includes(pick) ? pick : years.includes(app.thisYear()) ? app.thisYear() : years[years.length - 1];
+  return { years, year };
+}
+
 export function plantCard(app: App): Child {
   const ledger = app.ledger;
-  const years = ledger.years.filter((y) => y >= Number(INCEPTION_MONTH.slice(0, 4)));
-  if (!years.length) return null;
-  const year = (app.ui.plantYear as number | undefined) ?? (years.includes(app.thisYear()) ? app.thisYear() : years[years.length - 1]);
+  const py = plantYears(app);
+  if (!py) return null;
+  const year = py.year;
   const cur = ledger.currencyFor(year);
   const money = (v: number) => formatMoney(v, cur, { whole: true });
   const goal = ledger.doc(year)?.savingsGoal ?? null;
@@ -159,8 +168,7 @@ export function plantCard(app: App): Child {
   return h('section', { class: 'card', 'aria-labelledby': 'plant-h' },
     h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' } },
       h('h2', { id: 'plant-h' }, 'Your savings plant'),
-      years.length > 1 ? h('select', { class: 'input small', style: { width: 'auto', minHeight: '32px' }, 'aria-label': 'Year', onchange: (e: Event) => { app.ui.plantYear = Number((e.target as HTMLSelectElement).value); app.ui.plantAnimAt = Date.now(); app.ui.plantBloom = false; app.render(); } },
-        years.map((y) => h('option', { value: y, selected: y === year }, String(y)))) : h('span', { class: 'tiny muted' }, 'A leaf for every month')),
+      h('span', { class: 'tiny muted' }, 'A leaf for every month')),
     h('div', { class: 'plant-wrap', role: 'img', 'aria-label': `A plant on a window sill with ${leafCount} leaf${leafCount === 1 ? '' : 'ves'}, one per month in ${year}.${lastNeg ? ' A brown leaf droops for a month that took from savings.' : ''}${bud ? ' This month is a bud that blooms when the savings goal is met.' : ''}` }, art),
     h('div', { class: 'month-chips', role: 'group', 'aria-label': 'Month' },
       leaves.map((l) => h('button', { type: 'button', class: l.kind === 'none' ? 'none' : (l.v ?? 0) < 0 ? 'neg' : '', 'aria-pressed': l.i === sel ? 'true' : 'false', onclick: () => pick(l.i) }, monthName(monthsOfYear(year)[l.i]).slice(0, 3)))),

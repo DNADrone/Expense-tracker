@@ -3,7 +3,7 @@ import { dateLong, monthShortYear } from '../../core/dates.js';
 import { formatMoney } from '../../core/money.js';
 import { App, fab, navBar } from '../app.js';
 import { h, type Child } from '../h.js';
-import { plantCard, stampsCard } from '../plant.js';
+import { plantCard, plantYears, stampsCard } from '../plant.js';
 
 export function allTimeScreen(app: App): Child {
   const ledger = app.ledger;
@@ -16,10 +16,15 @@ export function allTimeScreen(app: App): Child {
   const remoteOnly = app.repo.device.remoteYears.filter((y) => !ledger.years.includes(y));
   const lowest = sum.savings.length ? sum.savings.reduce((a, b) => (b.balance < a.balance ? b : a)) : null;
   const dips = sum.savings.filter((s) => s.change < 0);
+  const py = plantYears(app);
 
   return [
     h('main', { class: 'screen' },
-      h('header', null, h('p', { class: 'eyebrow' }, 'Since 1 January 2027'), h('h1', null, 'All Time')),
+      h('header', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px' } },
+        h('div', null, h('p', { class: 'eyebrow' }, 'Since 1 January 2027'), h('h1', null, 'All Time')),
+        py ? h('label', { class: 'year-pick' }, 'Year',
+          h('select', { class: 'input', onchange: (e: Event) => { app.ui.plantYear = Number((e.target as HTMLSelectElement).value); app.ui.plantAnimAt = Date.now(); app.ui.plantBloom = false; app.ui.plantSel = undefined; app.render(); } },
+            py.years.map((y) => h('option', { value: y, selected: y === py.year }, String(y))))) : null),
       !sum.years.length ? h('p', { class: 'empty' }, 'All Time starts on 1 January 2027. Totals appear here once there are entries from then on.') : [
         plantCard(app),
         h('section', { class: 'card', 'aria-label': 'All-time totals' },

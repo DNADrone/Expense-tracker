@@ -14,6 +14,7 @@ import { h, icon, ICONS } from '../h.js';
 import { lineLegend, spendingLineChart } from '../charts.js';
 import { loadSampleData } from '../sample.js';
 import { calmJar, catIcon, crackedJar, gauge, nightSky, svgFrom } from '../art.js';
+import { paceArt, paceVariantFor } from '../pace.js';
 import { blend, isDark } from '../theme.js';
 
 type Money = (v: number, whole?: boolean) => string;
@@ -25,8 +26,9 @@ const statusPill = (status: 'under' | 'within5' | 'over') =>
 export function dashboard(app: App) {
   const ledger = app.ledger;
   const years = ledger.years;
-  const selYear = (app.ui.dashYear as number | undefined) ?? app.thisYear();
-  const month = selYear === app.thisYear() ? app.thisMonth() : (selYear < app.thisYear() ? `${selYear}-12` : `${selYear}-01`);
+  // The dashboard is about the current month and year only; past years live on the All Time screen.
+  const selYear = app.thisYear();
+  const month = app.thisMonth();
   const cur = ledger.currencyFor(selYear);
   const money: Money = (v, whole = false) => formatMoney(v, cur, { whole });
   const prefs = app.repo.prefs;
@@ -63,7 +65,6 @@ function timeOfDay(): { greet: string; part: 'morning' | 'afternoon' | 'evening'
 }
 
 function hero(app: App, month: string, selYear: number, alarm: boolean) {
-  const years = app.ledger.years;
   const dark = isDark(app.repo.prefs, app.systemDark);
   const css = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
   const accent = /^#[0-9A-Fa-f]{6}$/.test(css) ? css : '#C2570C';
@@ -93,14 +94,12 @@ function hero(app: App, month: string, selYear: number, alarm: boolean) {
         h('p', { class: 'eyebrow', style: { margin: 0 } }, isCur ? greet : 'Dashboard'),
         h('h1', { style: { margin: '2px 0 0' } }, monthName(month))),
       h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' } },
-        alarm ? h('span', { class: 'alarm-pill', role: 'status' }, h('span', { class: 'pulse fa-dot', 'aria-hidden': 'true' }), 'Spending above income') : null,
-        years.length > 1 ? h('select', { class: 'input small', style: { width: 'auto', minHeight: '32px' }, 'aria-label': 'Year', onchange: (e: Event) => { app.ui.dashYear = Number((e.target as HTMLSelectElement).value); app.render(); } },
-          years.map((y) => h('option', { value: y, selected: y === selYear }, String(y)))) : null)),
+        alarm ? h('span', { class: 'alarm-pill', role: 'status' }, h('span', { class: 'pulse fa-dot', 'aria-hidden': 'true' }), 'Spending above income') : null)),
     h('div', { class: 'hero-row' },
       streakText ? h('span', { class: 'streak' }, flame, streakText) : null,
       h('span', { class: 'save-status ' + (alarm ? 'quiet' : status.cls), style: { margin: 0, display: 'inline-flex', alignItems: 'center', gap: '4px' } },
         status.cls === '' ? icon(ICONS.check, 13, { 'stroke-width': 2.6 }) : null, status.text)),
-    alarm ? [h('div', { class: 'hero-alarm-pad' }), h('div', { class: 'tape fa-tape', 'aria-hidden': 'true' })] : null);
+    alarm ? [h('div', { class: 'hero-alarm-pad' }), h('div', { class: 'tape fa-tape hero-tape', 'aria-hidden': 'true' })] : null);
 }
 
 // ---------- Savings jar ----------
@@ -141,9 +140,12 @@ function jarCard(app: App, month: string, alarm: boolean, money: Money) {
   const svg = alarm
     ? crackedJar({ goal: goal && income ? goal / income : null, dark, elapsed })
     : calmJar({ level: income ? left / income : 0, goal: goal && income ? goal / income : null, dark, elapsed, label: monthShort(month) });
-  const goalText = goal ? ` · goal ${money(goal, true)}` : '';
-  const sub = alarm ? `${money(-left, true)} more than income${goalText}`
-    : income ? `${((left / income) * 100).toFixed(1)}% of income${goalText}` : `No income yet this month${goalText}`;
+  const sub = alarm ? `${money(-left, true)} more than income`
+    : income ? `${((left / income) * 100).toFixed(1)}% of income` : 'No income yet this month';
+  const reached = goal !== null && left >= goal;
+  const goalPill = goal ? h('p', { class: `goal-pill ${reached ? 'ok' : 'short'}` },
+    svgFrom(`<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5 V13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3.8 1.8 L12.5 4.8 L3.8 7.8 Z" fill="${reached ? '#F5C04A' : 'none'}" stroke="#B9822A" stroke-width=".9" stroke-linejoin="round"/></svg>`),
+    reached ? `Goal ${money(goal, true)} reached · ${money(left - goal)} extra` : `Goal ${money(goal, true)} · ${money(goal - left)} short`) : null;
   const aria = alarm ? `Cracked savings jar, draining: ${money(-left)} coming out of savings. Tap to replay`
     : `Savings jar ${income ? Math.round(Math.max(0, left / income) * 100) + '% full' : 'nearly empty'}: ${money(left)} left over. Tap to replay`;
   const e = alarm ? savingsEffect(ledger, month) : null;
@@ -155,6 +157,7 @@ function jarCard(app: App, month: string, alarm: boolean, money: Money) {
         h('p', { class: 'small muted', style: { margin: 0 } }, isCur ? 'Left over this month' : `Left over in ${monthShort(month)}`),
         h('p', { class: 'jar-amount', id: 'jar-amt', 'data-target': String(left) }, money(shown)),
         h('p', { class: 'small muted', style: { margin: 0 } }, sub),
+        goalPill,
         t.recurringTotal && ledger.monthBudget(month) ? h('p', { class: 'tiny muted', style: { margin: '4px 0 0' } }, `Budget includes ${money(t.recurringTotal, true)} of recurring payments`) : null,
         t.scheduledIncome > t.income ? h('p', { class: 'tiny muted', style: { margin: 0 } }, `Includes ${money(t.scheduledIncome - t.income, true)} of income still to come`) : null)),
     e ? h('div', { class: 'small', style: { display: 'flex', flexDirection: 'column', gap: '6px', borderTop: '1px solid var(--divider)', paddingTop: '10px' } },
@@ -195,10 +198,22 @@ function gaugeView(app: App, month: string, money: Money) {
   const pill = ahead > 0
     ? h('span', { class: `pill ${used > 1 ? 'danger' : 'warn'}`, style: { fontSize: '0.8125rem', padding: '4px 11px' } }, isCur ? `${money(ahead, true)} ahead of pace` : `${money(ahead, true)} over budget`)
     : h('span', { class: 'pill good', style: { fontSize: '0.8125rem', padding: '4px 11px' } }, isCur ? `${money(-ahead, true)} under pace` : `${money(-ahead, true)} under budget`);
+  // Since yesterday: did today push spending further ahead of the even pace, or pull it back?
+  const md = monthDays(app.ledger, month);
+  const d = isCur ? md.upTo : 0;
+  const trend = d >= 2 ? (md.cumulative[d] - md.expected[d]) - (md.cumulative[d - 1] - md.expected[d - 1]) : null;
+  const slowed = trend !== null && trend <= 0;
+  const elapsed = jarElapsed(app);
+  const variant = paceVariantFor(app.today());
+  const badge = trend === null ? null : h('span', {
+    class: `pace-badge ${slowed ? 'slowed' : 'sped'}${elapsed !== null ? ' pv-in' : ''}`, role: 'img',
+    'aria-label': slowed ? `Since yesterday your spending pace has slowed, ${money(-trend, true)} closer to the even pace` : `Since yesterday your spending pace has sped up, ${money(trend, true)} further ahead of the even pace`,
+  }, svgFrom(paceArt(variant, slowed)));
   return h('div', { class: 'gauge-wrap' },
-    h('p', { class: 'small muted', style: { margin: 0 } }, `${money(p.spent, true)} of ${money(p.budget, true)} budget`),
+    h('p', { class: 'small muted', style: { margin: 0, alignSelf: 'stretch' } }, `${money(p.spent, true)} of ${money(p.budget, true)} budget`),
+    badge,
     h('div', { role: 'img', 'aria-label': `${pct}% of the budget used${isCur ? `; at an even pace you would have used ${Math.round(paceFrac * 100)}%` : ''}` },
-      svgFrom(gauge({ used, pace: paceFrac, pctLabel: `${pct}%`, sub: 'of budget used', over: used > 1 }))),
+      svgFrom(gauge({ used, pace: paceFrac, pctLabel: `${pct}%`, sub: 'of budget used', over: used > 1, usedYesterday: d >= 2 ? md.cumulative[d - 1] / p.budget : null, sweep: elapsed }))),
     pill,
     isCur ? h('p', { class: 'small muted', style: { margin: '4px 0 0', textAlign: 'center' } }, "The tick is where you'd be if you spent evenly, with recurring payments on their days. Ahead of it means slow down a little.") : null);
 }
