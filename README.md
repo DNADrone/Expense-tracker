@@ -101,6 +101,9 @@ tests/        node:test suites per phase + ui/smoke.mjs
   jar), each in a random variant, then a summary with Undo.
 - **Pace badge:** on the budget gauge, a small animation shows whether spending sped up or slowed down since
   yesterday; which of the four animations it uses changes every day.
+- **Low-savings warning:** when the month-end projection leaves less than a chosen share of the month's income
+  (5–25%, 10% by default; switch and level in Settings), the jar card shows a trembling coin stack with a warning
+  sign, the jar marks where the water is heading, and a line says what will be left.
 - **Alarm mode:** when spending is above the month's income (received or still due), every page turns red:
   a strip at the top linking to Home, red data colours, a red dot on Home. The dashboard shows the same cards
   either way; only the look changes (the jar cracks and drains).

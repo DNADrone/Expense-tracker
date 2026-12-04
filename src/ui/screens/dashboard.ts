@@ -13,7 +13,7 @@ import { App, fab, navBar } from '../app.js';
 import { h, icon, ICONS } from '../h.js';
 import { lineLegend, spendingLineChart } from '../charts.js';
 import { loadSampleData } from '../sample.js';
-import { calmJar, catIcon, crackedJar, gauge, nightSky, svgFrom } from '../art.js';
+import { calmJar, catIcon, crackedJar, gauge, LOW_SAVINGS_BADGE, nightSky, svgFrom, WARNING_SIGN } from '../art.js';
 import { paceArt, paceVariantFor } from '../pace.js';
 import { blend, isDark } from '../theme.js';
 
@@ -137,26 +137,36 @@ function jarCard(app: App, month: string, alarm: boolean, money: Money) {
   const isCur = ledger.isCurrent(month);
   if (elapsed !== null && elapsed < 1400) countUp(app, 'jar-amt', (v) => money(v));
   const shown = elapsed !== null && elapsed < 1400 ? Math.round(left * (1 - Math.pow(1 - elapsed / 1400, 3))) : left;
+  // Low-savings warning (Settings): the month-end projection leaves less than the chosen share of income.
+  const prefs = app.repo.prefs;
+  const proj = !alarm && prefs.lowWarn && isCur && income > 0 ? projectMonth(ledger, month) : null;
+  const projLeft = proj && proj.available ? income - proj.monthEnd : null;
+  const low = projLeft !== null && projLeft < (income * prefs.lowWarnPct) / 100;
   const svg = alarm
     ? crackedJar({ goal: goal && income ? goal / income : null, dark, elapsed })
-    : calmJar({ level: income ? left / income : 0, goal: goal && income ? goal / income : null, dark, elapsed, label: monthShort(month) });
+    : calmJar({ level: income ? left / income : 0, goal: goal && income ? goal / income : null, dark, elapsed, label: monthShort(month), low: low ? { projLevel: projLeft! / income } : null });
   const sub = alarm ? `${money(-left, true)} more than income`
     : income ? `${((left / income) * 100).toFixed(1)}% of income` : 'No income yet this month';
   const reached = goal !== null && left >= goal;
-  const goalPill = goal ? h('p', { class: `goal-pill ${reached ? 'ok' : 'short'}` },
+  const goalPill = goal ? h('p', { class: `goal-pill ${reached ? 'ok' : low ? 'low' : 'short'}` },
     svgFrom(`<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5 V13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3.8 1.8 L12.5 4.8 L3.8 7.8 Z" fill="${reached ? '#F5C04A' : 'none'}" stroke="#B9822A" stroke-width=".9" stroke-linejoin="round"/></svg>`),
     reached ? `Goal ${money(goal, true)} reached · ${money(left - goal)} extra` : `Goal ${money(goal, true)} · ${money(goal - left)} short`) : null;
   const aria = alarm ? `Cracked savings jar, draining: ${money(-left)} coming out of savings. Tap to replay`
-    : `Savings jar ${income ? Math.round(Math.max(0, left / income) * 100) + '% full' : 'nearly empty'}: ${money(left)} left over. Tap to replay`;
+    : `Savings jar ${income ? Math.round(Math.max(0, left / income) * 100) + '% full' : 'nearly empty'}: ${money(left)} left over${low ? `; at this pace only ${money(projLeft!)} by month-end` : ''}. Tap to replay`;
+  const lowBadge = low ? h('span', { class: 'low-badge li-urgent', role: 'img', 'aria-label': `Savings running low: at this pace ${projLeft! < 0 ? `you'll spend ${money(-projLeft!)} more than your income` : `only ${money(projLeft!)} will be left over`} by ${daysInMonth(month)} ${monthShort(month)}` },
+    h('span', { class: 'low-warn li-warnglow', 'aria-hidden': 'true' }, svgFrom(WARNING_SIGN)), svgFrom(LOW_SAVINGS_BADGE)) : null;
   const e = alarm ? savingsEffect(ledger, month) : null;
   const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
-  return h('section', { class: 'card', 'aria-label': 'Savings jar' },
+  return h('section', { class: 'card', 'aria-label': 'Savings jar', style: low ? { position: 'relative' } : null },
+    lowBadge,
     h('div', { class: 'jar-card' },
       h('button', { class: 'jar-btn', type: 'button', 'aria-label': aria, onclick: () => { app.ui.jarAnimAt = Date.now(); app.ui.countFor = null; app.render(); } }, svgFrom(svg)),
-      h('div', { class: 'lines' },
+      h('div', { class: 'lines', style: low ? { paddingRight: '34px' } : null },
         h('p', { class: 'small muted', style: { margin: 0 } }, isCur ? 'Left over this month' : `Left over in ${monthShort(month)}`),
         h('p', { class: 'jar-amount', id: 'jar-amt', 'data-target': String(left) }, money(shown)),
         h('p', { class: 'small muted', style: { margin: 0 } }, sub),
+        low ? h('p', { class: 'small', style: { margin: 0, fontWeight: '600', color: 'var(--warn)' } },
+          projLeft! < 0 ? `On track to overspend by ${money(-projLeft!, true)} by ${daysInMonth(month)} ${monthShort(month)}` : `On track to leave only ${money(projLeft!, true)} by ${daysInMonth(month)} ${monthShort(month)}`) : null,
         goalPill,
         t.recurringTotal && ledger.monthBudget(month) ? h('p', { class: 'tiny muted', style: { margin: '4px 0 0' } }, `Budget includes ${money(t.recurringTotal, true)} of recurring payments`) : null,
         t.scheduledIncome > t.income ? h('p', { class: 'tiny muted', style: { margin: 0 } }, `Includes ${money(t.scheduledIncome - t.income, true)} of income still to come`) : null)),

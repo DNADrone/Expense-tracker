@@ -110,6 +110,9 @@ export interface Preferences {
   density: Density;
   warnAt: number;
   warnEarly: boolean;
+  /** Low-savings warning: show it when the month-end projection leaves less than lowWarnPct % of the month's income. */
+  lowWarn: boolean;
+  lowWarnPct: number;
   backupEveryDays: number;
   backupsToKeep: number;
   /** Tiny animals that turn up now and then. */
@@ -133,6 +136,8 @@ export const DEFAULT_PREFS: Preferences = {
   density: 'comfortable',
   warnAt: 80,
   warnEarly: true,
+  lowWarn: true,
+  lowWarnPct: 10,
   backupEveryDays: 7,
   backupsToKeep: 8,
   visitors: true,
@@ -323,6 +328,8 @@ export function validatePrefs(input: unknown): Preferences {
   if (!['comfortable', 'compact'].includes(out.density)) out.density = 'comfortable';
   if (![70, 80, 90].includes(out.warnAt)) out.warnAt = 80;
   out.warnEarly = out.warnEarly !== false;
+  out.lowWarn = out.lowWarn !== false;
+  if (![5, 10, 15, 20, 25].includes(out.lowWarnPct)) out.lowWarnPct = 10;
   out.visitors = out.visitors !== false;
   if (!['gauge', 'chart', 'year', 'cats'].includes(out.dashView)) out.dashView = 'gauge';
   if (!['month', 'year'].includes(out.catScope)) out.catScope = 'month';

@@ -45,6 +45,18 @@ export function settingsScreen(app: App): Child {
         h('div', { class: 'row', style: { borderTop: '1px solid var(--divider)' } },
           h('div', { class: 'row-main' }, h('span', null, 'Warn early'), h('span', { class: 'row-sub' }, 'When the month-end projection goes over')),
           switchControl('Warn early', prefs.warnEarly, (v) => app.act(() => app.repo.setPrefs({ warnEarly: v })))),
+        h('div', { class: 'row', style: { borderTop: '1px solid var(--divider)' } },
+          h('div', { class: 'row-main' }, h('span', null, 'Low-savings warning'), h('span', { class: 'row-sub' }, 'A small sign on the dashboard when the month-end projection leaves too little of your income')),
+          switchControl('Low-savings warning', prefs.lowWarn, (v) => app.act(() => app.repo.setPrefs({ lowWarn: v })))),
+        prefs.lowWarn ? [
+          h('span', { class: 'small', id: 'low-at' }, 'Warn when the projection leaves less than'),
+          segmented('Low-savings level', [5, 10, 15, 20, 25].map((v) => ({ value: String(v), label: `${v}%` })), String(prefs.lowWarnPct), (v) => app.act(() => app.repo.setPrefs({ lowWarnPct: Number(v) }))),
+          (() => {
+            const t = ledger.monthTotals(app.thisMonth());
+            const income = Math.max(t.scheduledIncome, t.income);
+            return income ? h('span', { class: 'tiny muted' }, `${prefs.lowWarnPct}% of this month's ${formatMoney(income, cur, { whole: true })} income is ${formatMoney(Math.round((income * prefs.lowWarnPct) / 100), cur, { whole: true })}. Below that, the warning shows.`) : null;
+          })(),
+        ] : null,
         h('label', { class: 'row', style: { borderTop: '1px solid var(--divider)' } },
           h('div', { class: 'row-main' }, h('span', null, 'Savings before 1 Jan 2027'), h('span', { class: 'row-sub' }, 'Optional. Added to what the app tracks')),
           h('input', { class: 'input small', inputmode: 'decimal', value: opening !== null ? formatPlain(opening, ledger.currencyFor(firstYear)) : '', placeholder: 'None', 'aria-label': 'Savings before 1 January 2027',
