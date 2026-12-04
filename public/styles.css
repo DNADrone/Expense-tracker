@@ -426,16 +426,16 @@ body.alarm-on .jar-amount { color: var(--danger); }
 
 /* Visitors: tiny animals that turn up now and then. Each appearance remounts, so animations restart. */
 .cr-btn{position:absolute;left:0;top:0;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;line-height:0}
-@keyframes cr-mouse{0%{transform:translateX(-60px)}32%{transform:translateX(150px)}40%{transform:translateX(150px)}46%{transform:translateX(156px)}52%{transform:translateX(150px)}62%{transform:translateX(150px)}100%{transform:translateX(440px)}}
+@keyframes cr-mouse{0%{transform:translateX(-60px)}32%{transform:translateX(150px)}38%{transform:translate(150px,0)}41%{transform:translate(152px,-9px)}44%{transform:translate(154px,0)}47%{transform:translate(156px,-6px)}50%{transform:translate(158px,0)}62%{transform:translate(158px,0)}100%{transform:translate(440px,0)}}
 .cr-mouse{animation:cr-mouse 4.6s cubic-bezier(.45,.05,.55,.95) both}
-@keyframes cr-rat{0%{transform:translateX(440px) scaleX(-1)}100%{transform:translateX(-80px) scaleX(-1)}}
-.cr-rat{animation:cr-rat 3.2s linear both}
+@keyframes cr-rat{0%{transform:translateX(440px) scaleX(-1)}36%{transform:translateX(210px) scaleX(-1)}40%,44%{transform:translateX(204px) scaleX(-1)}46%{transform:translateX(210px) scaleX(-1)}48%,52%{transform:translateX(204px) scaleX(-1)}100%{transform:translateX(-80px) scaleX(-1)}}
+.cr-rat{animation:cr-rat 3.8s ease-in-out both}
 @keyframes cr-bob{from{transform:translateY(0)}to{transform:translateY(-1.6px)}}
 .cr-bob{animation:cr-bob .16s ease-in-out infinite alternate}
 @keyframes cr-sniff{0%,30%,100%{transform:rotate(0)}40%,60%{transform:rotate(-6deg)}50%,70%{transform:rotate(3deg)}}
 .cr-head{transform-box:fill-box;transform-origin:20% 80%;animation:cr-sniff 4.6s ease-in-out both}
 @keyframes cr-tail{from{transform:rotate(-8deg)}to{transform:rotate(10deg)}}
-.cr-tail{transform-box:fill-box;transform-origin:100% 80%;animation:cr-tail .4s ease-in-out infinite alternate}
+.cr-tail{transform-box:fill-box;transform-origin:100% 80%;animation:cr-tail .26s ease-in-out infinite alternate}
 @keyframes cr-bird{0%{transform:translate(430px,-60px)}30%{transform:translate(250px,24px)}36%{transform:translate(244px,14px)}40%{transform:translate(238px,24px)}46%{transform:translate(232px,16px)}50%{transform:translate(226px,24px)}64%{transform:translate(226px,24px)}100%{transform:translate(-90px,-100px)}}
 .cr-bird{animation:cr-bird 5.4s ease-in-out both}
 @keyframes cr-open{0%,29%{opacity:1}31%,63%{opacity:0}65%,100%{opacity:1}}
@@ -443,21 +443,21 @@ body.alarm-on .jar-amount { color: var(--danger); }
 .cr-open{animation:cr-open 5.4s linear both}
 .cr-fold{animation:cr-fold 5.4s linear both}
 @keyframes cr-flap{from{transform:scaleY(1)}to{transform:scaleY(-.6)}}
-.cr-flap{transform-box:fill-box;transform-origin:50% 100%;animation:cr-flap .13s ease-in-out infinite alternate}
-@keyframes cr-caw{0%,34%{opacity:0;transform:scale(.4)}38%,58%{opacity:1;transform:scale(1)}62%,100%{opacity:0;transform:scale(.4)}}
+.cr-flap{transform-box:fill-box;transform-origin:50% 100%;animation:cr-flap .09s ease-in-out infinite alternate}
+@keyframes cr-caw{0%,34%{opacity:0;transform:scale(.4)}38%{opacity:1;transform:scale(1.15) rotate(-6deg)}41%{transform:scale(1) rotate(5deg)}44%{transform:rotate(-4deg)}47%,58%{opacity:1;transform:none}62%,100%{opacity:0;transform:scale(.4)}}
 .cr-caw{transform-box:fill-box;transform-origin:0 100%;animation:cr-caw 5.4s ease-out both}
-@keyframes cr-peek{0%{transform:translateY(48px)}18%,78%{transform:translateY(4px)}100%{transform:translateY(48px)}}
+@keyframes cr-peek{0%{transform:translateY(48px)}14%{transform:translateY(1px)}18%{transform:translateY(7px)}22%,78%{transform:translateY(4px)}100%{transform:translateY(48px)}}
 .cr-peek{animation:cr-peek 4.4s ease-in-out both}
-@keyframes cr-blink{0%,44%,52%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
+@keyframes cr-blink{0%,22%{transform:none}28%,38%{transform:translateX(-2.5px)}44%{transform:translateX(0) scaleY(1)}46%{transform:scaleY(.1)}48%{transform:scaleY(1)}54%,66%{transform:translateX(2.5px)}72%,100%{transform:none}}
 .cr-eye{transform-box:fill-box;transform-origin:center;animation:cr-blink 4.4s linear both}
-@keyframes cr-ear{0%,60%,70%,100%{transform:rotate(0)}64%{transform:rotate(-14deg)}}
+@keyframes cr-ear{0%,58%,64%,70%,76%,100%{transform:rotate(0)}61%,73%{transform:rotate(-16deg)}}
 .cr-ear{transform-box:fill-box;transform-origin:50% 100%;animation:cr-ear 4.4s ease-in-out both}
 @keyframes cr-snail{0%{transform:translateX(300px);opacity:0}8%{opacity:1}90%{opacity:1}100%{transform:translateX(196px);opacity:0}}
 .cr-snail{animation:cr-snail 9s linear both}
 @keyframes cr-trail{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .cr-trail{transform-box:fill-box;transform-origin:0 50%;animation:cr-trail 9s linear both}
 @keyframes cr-stalk{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
-.cr-stalk{transform-box:fill-box;transform-origin:50% 100%;animation:cr-stalk .9s ease-in-out infinite alternate}
+.cr-stalk{transform-box:fill-box;transform-origin:50% 100%;animation:cr-stalk .55s ease-in-out infinite alternate}
 @keyframes cr-lady{0%{transform:translate(30px,0) rotate(90deg)}55%{transform:translate(190px,0) rotate(90deg)}62%{transform:translate(196px,0) rotate(60deg)}70%{transform:translate(196px,0) rotate(60deg)}100%{transform:translate(330px,-140px) rotate(40deg)}}
 .cr-lady{animation:cr-lady 6.5s ease-in-out both}
 @keyframes cr-shell{0%,66%{transform:rotate(0)}74%,100%{transform:rotate(-38deg)}}
@@ -466,65 +466,108 @@ body.alarm-on .jar-amount { color: var(--danger); }
 .cr-shellR{transform-box:fill-box;transform-origin:0 0;animation:cr-shell2 6.5s ease-out both}
 @keyframes cr-legs{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
 .cr-legs{transform-box:fill-box;transform-origin:center;animation:cr-legs .12s linear infinite alternate}
-@keyframes cr-spider{0%{transform:translateY(-80px)}38%{transform:translateY(250px)}44%{transform:translateY(236px)}50%{transform:translateY(256px)}56%{transform:translateY(244px)}66%{transform:translateY(248px)}100%{transform:translateY(-80px)}}
+@keyframes cr-spider{0%{transform:translateY(-80px)}38%{transform:translateY(250px)}42%{transform:translateY(226px)}47%{transform:translateY(262px)}52%{transform:translateY(238px)}57%{transform:translateY(254px)}62%{transform:translateY(245px)}66%{transform:translateY(248px)}100%{transform:translateY(-80px)}}
 .cr-spider{animation:cr-spider 6.4s cubic-bezier(.5,0,.5,1) both}
-@keyframes cr-spin{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
-.cr-spin{transform-box:fill-box;transform-origin:50% 0;animation:cr-spin 1.4s ease-in-out infinite}
+@keyframes cr-spin{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+.cr-spin{transform-box:fill-box;transform-origin:50% 0;animation:cr-spin 1s ease-in-out infinite}
 @keyframes cr-bat{0%{transform:translate(-90px,40px) rotate(8deg)}22%{transform:translate(90px,190px) rotate(-6deg)}46%{transform:translate(190px,60px) rotate(10deg)}70%{transform:translate(290px,210px) rotate(-8deg)}100%{transform:translate(470px,10px) rotate(6deg)}}
 .cr-bat{animation:cr-bat 3.8s ease-in-out both}
 @keyframes cr-batwing{from{transform:scaleY(1)}to{transform:scaleY(-.7)}}
-.cr-batwing{transform-box:fill-box;transform-origin:50% 30%;animation:cr-batwing .11s ease-in-out infinite alternate}
-@keyframes cr-roach{0%{transform:translate(420px,10px)}30%{transform:translate(250px,70px)}44%{transform:translate(250px,70px)}62%{transform:translate(160px,100px)}70%{transform:translate(160px,100px)}100%{transform:translate(-70px,170px)}}
+.cr-batwing{transform-box:fill-box;transform-origin:50% 30%;animation:cr-batwing .08s ease-in-out infinite alternate}
+@keyframes cr-roach{0%{transform:translate(420px,10px)}14%{transform:translate(340px,58px)}22%{transform:translate(300px,28px)}30%{transform:translate(250px,70px)}44%{transform:translate(250px,70px)}52%{transform:translate(214px,112px)}62%{transform:translate(160px,100px)}70%{transform:translate(160px,100px)}80%{transform:translate(96px,150px)}88%{transform:translate(50px,128px)}100%{transform:translate(-70px,170px)}}
 .cr-roach{animation:cr-roach 3.6s ease-in-out both}
 @keyframes cr-twitch{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
-.cr-twitch{transform-box:fill-box;transform-origin:50% 100%;animation:cr-twitch .2s ease-in-out infinite alternate}
+.cr-twitch{transform-box:fill-box;transform-origin:50% 100%;animation:cr-twitch .12s ease-in-out infinite alternate}
 
 
 @keyframes cr-bfly{0%{transform:translate(-50px,120px)}20%{transform:translate(70px,40px)}40%{transform:translate(150px,110px)}60%{transform:translate(250px,30px)}80%{transform:translate(320px,100px)}100%{transform:translate(440px,20px)}}
 .cr-bfly{animation:cr-bfly 7s ease-in-out both}
 @keyframes cr-bwing{from{transform:scaleX(1)}to{transform:scaleX(.2)}}
-.cr-bwingL{transform-box:fill-box;transform-origin:100% 50%;animation:cr-bwing .2s ease-in-out infinite alternate}
-.cr-bwingR{transform-box:fill-box;transform-origin:0 50%;animation:cr-bwing .2s ease-in-out infinite alternate}
-@keyframes cr-frog{0%{transform:translate(-50px,0)}8%{transform:translate(10px,-34px)}14%,30%{transform:translate(40px,0)}38%{transform:translate(100px,-38px)}44%,58%{transform:translate(130px,0)}66%{transform:translate(200px,-42px)}72%,80%{transform:translate(230px,0)}90%{transform:translate(330px,-40px)}100%{transform:translate(440px,0)}}
-.cr-frog{animation:cr-frog 6.5s ease-in-out both}
+.cr-bwingL{transform-box:fill-box;transform-origin:100% 50%;animation:cr-bwing .13s ease-in-out infinite alternate}
+.cr-bwingR{transform-box:fill-box;transform-origin:0 50%;animation:cr-bwing .13s ease-in-out infinite alternate}
+@keyframes cr-frog{0%{transform:translate(-50px,0) scale(1.12,.88)}8%{transform:translate(10px,-34px) scale(.88,1.15)}14%{transform:translate(40px,0) scale(1.22,.78)}17%,27%{transform:translate(40px,0) scale(1)}30%{transform:translate(40px,0) scale(1.15,.85)}38%{transform:translate(100px,-38px) scale(.88,1.15)}44%{transform:translate(130px,0) scale(1.22,.78)}47%,55%{transform:translate(130px,0) scale(1)}58%{transform:translate(130px,0) scale(1.15,.85)}66%{transform:translate(200px,-42px) scale(.88,1.15)}72%{transform:translate(230px,0) scale(1.22,.78)}75%,77%{transform:translate(230px,0) scale(1)}80%{transform:translate(230px,0) scale(1.15,.85)}90%{transform:translate(330px,-40px) scale(.88,1.15)}100%{transform:translate(440px,0) scale(1)}}
+.cr-frog{transform-origin:50% 100%;animation:cr-frog 6.5s ease-in-out both}
 @keyframes cr-throat{0%,100%{transform:scale(1)}50%{transform:scale(1.5)}}
-.cr-throat{transform-box:fill-box;transform-origin:center;animation:cr-throat .6s ease-in-out infinite}
-@keyframes cr-bee{0%{transform:translate(420px,40px)}15%{transform:translate(300px,90px)}30%{transform:translate(230px,20px)}45%{transform:translate(160px,100px)}55%{transform:translate(180px,60px)}70%{transform:translate(90px,30px)}85%{transform:translate(40px,110px)}100%{transform:translate(-60px,50px)}}
+.cr-throat{transform-box:fill-box;transform-origin:center;animation:cr-throat .4s ease-in-out infinite}
+@keyframes cr-bee{0%{transform:translate(420px,40px) rotate(-10deg)}15%{transform:translate(300px,90px) rotate(14deg)}30%{transform:translate(230px,20px) rotate(-14deg)}45%{transform:translate(160px,100px) rotate(12deg)}55%{transform:translate(180px,60px) rotate(-8deg)}70%{transform:translate(90px,30px) rotate(14deg)}85%{transform:translate(40px,110px) rotate(-12deg)}100%{transform:translate(-60px,50px) rotate(6deg)}}
 .cr-bee{animation:cr-bee 5.5s ease-in-out both}
 @keyframes cr-buzz{from{transform:translateY(-2px)}to{transform:translateY(2px)}}
 .cr-buzz{animation:cr-buzz .09s linear infinite alternate}
 @keyframes cr-bwing2{from{opacity:.9}to{opacity:.35}}
 .cr-beewing{animation:cr-bwing2 .05s linear infinite alternate}
-@keyframes cr-hog{0%{transform:translateX(-60px)}40%{transform:translateX(150px)}48%{transform:translateX(150px)}100%{transform:translateX(460px)}}
+@keyframes cr-hog{0%{transform:translateX(-60px)}40%{transform:translateX(150px)}48%{transform:translateX(150px)}56%{transform:translate(205px,-12px)}62%{transform:translate(250px,0)}70%{transform:translate(305px,-7px)}76%{transform:translate(345px,0)}83%{transform:translate(380px,-3px)}88%{transform:translate(405px,0)}100%{transform:translate(460px,0)}}
 .cr-hog{animation:cr-hog 6.2s ease-in-out both}
 @keyframes cr-hogwalk{0%,46%{opacity:1}48%,100%{opacity:0}}
 @keyframes cr-hogball{0%,46%{opacity:0;transform:rotate(0)}48%{opacity:1;transform:rotate(0)}100%{opacity:1;transform:rotate(900deg)}}
 .cr-hogwalk{animation:cr-hogwalk 6.2s linear both}
 .cr-hogball{transform-box:fill-box;transform-origin:center;animation:cr-hogball 6.2s ease-in both}
-@keyframes cr-squirrel{0%{transform:translate(-60px,0)}10%{transform:translate(20px,-18px)}16%{transform:translate(60px,0)}24%{transform:translate(110px,-18px)}30%,70%{transform:translate(150px,0)}78%{transform:translate(220px,-20px)}86%{transform:translate(290px,0)}94%{transform:translate(360px,-20px)}100%{transform:translate(440px,0)}}
-.cr-squirrel{animation:cr-squirrel 6.4s ease-in-out both}
+@keyframes cr-squirrel{0%{transform:translate(-60px,0)}10%{transform:translate(20px,-18px) scale(.92,1.1)}16%{transform:translate(60px,0) scale(1.12,.88)}24%{transform:translate(110px,-18px) scale(.92,1.1)}30%{transform:translate(150px,0) scale(1.12,.88)}33%,70%{transform:translate(150px,0) scale(1)}78%{transform:translate(220px,-20px) scale(.92,1.1)}86%{transform:translate(290px,0) scale(1.12,.88)}94%{transform:translate(360px,-20px) scale(.92,1.1)}100%{transform:translate(440px,0) scale(1)}}
+.cr-squirrel{transform-origin:50% 100%;animation:cr-squirrel 6.4s ease-in-out both}
 @keyframes cr-nibble{0%,30%,70%,100%{transform:translateY(0)}35%,45%,55%,65%{transform:translateY(-1.5px)}40%,50%,60%{transform:translateY(1px)}}
 .cr-nibble{animation:cr-nibble 6.4s linear both}
 @keyframes cr-flick{0%,100%{transform:rotate(0)}50%{transform:rotate(-10deg)}}
-.cr-flick{transform-box:fill-box;transform-origin:20% 100%;animation:cr-flick .5s ease-in-out infinite}
+.cr-flick{transform-box:fill-box;transform-origin:20% 100%;animation:cr-flick .35s ease-in-out infinite}
 @keyframes cr-snake{0%{transform:translateX(440px)}100%{transform:translateX(-140px)}}
 .cr-snake{animation:cr-snake 7s linear both}
-@keyframes cr-slither{from{transform:translateY(-3.5px)}to{transform:translateY(3.5px)}}
-.cr-seg{animation:cr-slither .5s ease-in-out infinite alternate}
+@keyframes cr-slither{from{transform:translateY(-5px)}to{transform:translateY(5px)}}
+.cr-seg{animation:cr-slither .42s ease-in-out infinite alternate}
 @keyframes cr-tongue{0%,60%,100%{transform:scaleX(0)}70%,90%{transform:scaleX(1)}}
-.cr-tongue{transform-box:fill-box;transform-origin:100% 50%;animation:cr-tongue 1s linear infinite}
+.cr-tongue{transform-box:fill-box;transform-origin:100% 50%;animation:cr-tongue .7s linear infinite}
 @keyframes cr-ghost{0%{transform:translate(170px,260px);opacity:0}15%{opacity:.9}35%{transform:translate(120px,150px)}55%{transform:translate(200px,90px);opacity:.9}75%{transform:translate(150px,30px);opacity:.7}100%{transform:translate(190px,-60px);opacity:0}}
 .cr-ghost{animation:cr-ghost 6s ease-in-out both}
 @keyframes cr-wobble{from{transform:skewX(-5deg)}to{transform:skewX(5deg)}}
-.cr-wobble{transform-box:fill-box;transform-origin:50% 0;animation:cr-wobble .7s ease-in-out infinite alternate}
-@keyframes cr-boo{0%,40%{opacity:0;transform:scale(.4)}46%,64%{opacity:1;transform:scale(1)}70%,100%{opacity:0;transform:scale(.4)}}
+.cr-wobble{transform-box:fill-box;transform-origin:50% 0;animation:cr-wobble .45s ease-in-out infinite alternate}
+@keyframes cr-boo{0%,40%{opacity:0;transform:scale(.4)}44%{opacity:1;transform:scale(1.2) rotate(-6deg)}47%{transform:scale(1) rotate(5deg)}50%{transform:rotate(-3deg)}53%,64%{opacity:1;transform:none}70%,100%{opacity:0;transform:scale(.4)}}
 .cr-boo{transform-box:fill-box;transform-origin:0 100%;animation:cr-boo 6s ease-out both}
 @keyframes cr-wasp{0%{transform:translate(-60px,100px) rotate(10deg)}12%{transform:translate(60px,20px) rotate(-20deg)}24%{transform:translate(110px,140px) rotate(20deg)}36%{transform:translate(200px,40px) rotate(-15deg)}48%{transform:translate(170px,160px) rotate(25deg)}60%{transform:translate(280px,60px) rotate(-20deg)}72%{transform:translate(260px,170px) rotate(15deg)}86%{transform:translate(360px,80px) rotate(-10deg)}100%{transform:translate(460px,130px) rotate(5deg)}}
 .cr-wasp{animation:cr-wasp 4.4s linear both}
-@keyframes cr-hiss{0%,40%{opacity:0;transform:scale(.4)}46%,64%{opacity:1;transform:scale(1)}70%,100%{opacity:0;transform:scale(.4)}}
+@keyframes cr-hiss{0%,40%{opacity:0;transform:scale(.4)}44%{opacity:1;transform:scale(1.2) rotate(-6deg)}47%{transform:scale(1) rotate(5deg)}50%{transform:rotate(-4deg)}53%{transform:rotate(3deg)}56%,64%{opacity:1;transform:none}70%,100%{opacity:0;transform:scale(.4)}}
 .cr-hiss{transform-box:fill-box;transform-origin:0 100%;animation:cr-hiss 4.4s ease-out both}
-@keyframes cr-glow{0%,100%{opacity:.85}50%{opacity:1}}
-.cr-glow{animation:cr-glow .8s ease-in-out infinite}
+@keyframes cr-glow{0%,100%{opacity:.6}50%{opacity:1}}
+.cr-glow{animation:cr-glow .5s ease-in-out infinite}
+/* Livelier visitors: gaits, little extras, and a leap away when shooed */
+@keyframes cr-run{from{transform:translateY(0) scale(1,1)}to{transform:translateY(-2.8px) scale(1.05,.94)}}
+.cr-run{transform-origin:50% 100%;animation:cr-run .14s ease-in-out infinite alternate}
+@keyframes cr-peck{0%,32%,100%{transform:rotate(0)}37%{transform:rotate(-18deg)}40%{transform:rotate(0)}45%{transform:rotate(-18deg)}48%{transform:rotate(0)}54%{transform:rotate(8deg) translateY(-2px)}58%{transform:rotate(0)}}
+.cr-peck{transform-origin:50% 100%;animation:cr-peck 5.4s ease-in-out both}
+@keyframes cr-say{0%,34%{opacity:0;transform:scale(.3) rotate(-10deg)}38%{opacity:1;transform:scale(1.15) rotate(4deg)}41%{transform:scale(1) rotate(-2deg)}44%,58%{opacity:1;transform:none}62%,100%{opacity:0;transform:scale(.3)}}
+.cr-say{transform-box:fill-box;transform-origin:0 100%;animation:cr-say var(--cr-d,5s) ease-out both}
+.cr-mouse .cr-say{--cr-d:4.6s}.cr-bird .cr-say{--cr-d:5.4s}.cr-squirrel .cr-say{--cr-d:6.4s}
+@keyframes cr-say-frog{0%,45%{opacity:0;transform:scale(.3) rotate(-10deg)}48%{opacity:1;transform:scale(1.2) rotate(4deg)}50%,55%{opacity:1;transform:none}57%,100%{opacity:0;transform:scale(.3)}}
+.cr-say.cr-say-frog{animation:cr-say-frog 6.5s ease-out both}
+@keyframes cr-paw{0%,34%,66%,100%{transform:none}40%,52%,60%{transform:translateY(-10px) rotate(-26deg)}46%,56%{transform:translateY(-10px) rotate(8deg)}}
+.cr-paw{transform-box:fill-box;transform-origin:70% 100%;animation:cr-paw 4.4s ease-in-out both}
+@keyframes cr-inch{from{transform:scaleX(1)}to{transform:scaleX(1.08) translateY(.6px)}}
+.cr-inch{transform-origin:0 100%;animation:cr-inch .7s ease-in-out infinite alternate}
+@keyframes cr-wiggle{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+.cr-wiggle{animation:cr-wiggle .15s ease-in-out infinite alternate}
+@keyframes cr-lwing-show{0%,64%{opacity:0}68%,100%{opacity:1}}
+@keyframes cr-lwing-flap{from{transform:scaleY(1)}to{transform:scaleY(.35)}}
+.cr-lwing{transform-box:fill-box;transform-origin:50% 20%;animation:cr-lwing-show 6.5s linear both,cr-lwing-flap .06s linear infinite alternate}
+@keyframes cr-flutter{from{transform:translateY(-6px) rotate(-8deg)}to{transform:translateY(6px) rotate(8deg)}}
+.cr-flutter{animation:cr-flutter .42s ease-in-out infinite alternate}
+@keyframes cr-twk{0%,100%{opacity:0;transform:scale(.3)}40%{opacity:1;transform:scale(1.1) rotate(30deg)}}
+.cr-twk{transform-box:fill-box;transform-origin:center;animation:cr-twk 1.05s ease-in-out infinite}
+@keyframes cr-bzz{from{transform:scale(1) rotate(-8deg)}to{transform:scale(1.3) rotate(8deg) translateY(-2px)}}
+.cr-bzz{transform-box:fill-box;transform-origin:center;animation:cr-bzz .25s ease-in-out infinite alternate}
+@keyframes cr-gasp{0%,36%{opacity:0;transform:scale(.3)}40%{opacity:1;transform:scale(1.3)}43%,47%{opacity:1;transform:scale(1)}50%,100%{opacity:0;transform:translateY(-6px) scale(.6)}}
+.cr-gasp{transform-box:fill-box;transform-origin:50% 100%;animation:cr-gasp 6.2s ease-out both}
+@keyframes cr-sblink{0%,42%,50%,100%{transform:scaleY(1)}46%{transform:scaleY(.1)}}
+.cr-sblink{transform-box:fill-box;transform-origin:center;animation:cr-sblink 1.6s linear infinite}
+.cr-gblink{transform-box:fill-box;transform-origin:center;animation:cr-sblink 2s linear infinite}
+@keyframes cr-swoop{from{transform:rotate(-12deg) scale(1)}to{transform:rotate(12deg) scale(1.1)}}
+.cr-swoop{animation:cr-swoop .32s ease-in-out infinite alternate}
+@keyframes cr-breathe{from{transform:scale(1) translateY(0)}to{transform:scale(1.06) translateY(-3px)}}
+.cr-breathe{transform-origin:50% 100%;animation:cr-breathe .8s ease-in-out infinite alternate}
+@keyframes cr-angry{from{transform:translateY(-2px) rotate(-7deg)}to{transform:translateY(2px) rotate(7deg)}}
+.cr-angry{animation:cr-angry .08s linear infinite alternate}
+/* Shooed: everything freezes, the animal squashes and leaps away, a puff of dust is left behind. */
+.cr-shoo > div *{animation-play-state:paused}
+@keyframes cr-scram{0%{transform:none;opacity:1}22%{transform:scale(1.18,.8)}100%{transform:translateY(-46px) rotate(28deg) scale(.15);opacity:0}}
+.cr-shoo > div:not(.cr-puff){animation:cr-scram .5s cubic-bezier(.5,-.6,.7,1) forwards}
+.cr-puff{position:absolute;width:0;height:0;pointer-events:none}
+.cr-puff i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--muted);opacity:0;animation:cr-puff .55s ease-out forwards}
+@keyframes cr-puff{0%{transform:rotate(var(--a)) translateX(2px) scale(.5);opacity:.75}100%{transform:rotate(var(--a)) translateX(30px) scale(1.4);opacity:0}}
 @media (prefers-reduced-motion: reduce) { .cr-layer { display: none; } }
 
 /* Pace badge on the gauge */

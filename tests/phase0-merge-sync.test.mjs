@@ -130,3 +130,12 @@ test('validateYearFile fills defaults', () => {
   assert.equal(d.savingsGoal, null);
   assert.equal(d.settingsUpdatedAt, '1970-01-01T00:00:00.000Z');
 });
+
+test('preferences: warning and visitor settings get safe defaults', async () => {
+  const { validatePrefs } = await import('../dist/js/core/schema.js');
+  const p = validatePrefs({});
+  assert.equal(p.lowWarn, true); assert.equal(p.lowWarnPct, 10); assert.equal(p.visitorFreq, 'sometimes');
+  const q = validatePrefs({ lowWarn: false, lowWarnPct: 33, visitorFreq: 'constantly' });
+  assert.equal(q.lowWarn, false); assert.equal(q.lowWarnPct, 10); assert.equal(q.visitorFreq, 'sometimes');
+  assert.equal(validatePrefs({ visitorFreq: 'lots' }).visitorFreq, 'lots');
+});

@@ -117,12 +117,17 @@ export interface Preferences {
   backupsToKeep: number;
   /** Tiny animals that turn up now and then. */
   visitors: boolean;
+  /** How often visitors turn up. */
+  visitorFreq: VisitorFreq;
   /** Which view the dashboard's "This month" card shows. */
   dashView: DashView;
   /** Period for the dashboard's categories view. */
   catScope: 'month' | 'year';
   [extra: string]: unknown;
 }
+
+export type VisitorFreq = 'rare' | 'sometimes' | 'often' | 'lots';
+export const VISITOR_FREQS: VisitorFreq[] = ['rare', 'sometimes', 'often', 'lots'];
 
 export const DEFAULT_PREFS: Preferences = {
   version: PREFS_VERSION,
@@ -141,6 +146,7 @@ export const DEFAULT_PREFS: Preferences = {
   backupEveryDays: 7,
   backupsToKeep: 8,
   visitors: true,
+  visitorFreq: 'sometimes',
   dashView: 'gauge',
   catScope: 'month',
 };
@@ -331,6 +337,7 @@ export function validatePrefs(input: unknown): Preferences {
   out.lowWarn = out.lowWarn !== false;
   if (![5, 10, 15, 20, 25].includes(out.lowWarnPct)) out.lowWarnPct = 10;
   out.visitors = out.visitors !== false;
+  if (!VISITOR_FREQS.includes(out.visitorFreq)) out.visitorFreq = 'sometimes';
   if (!['gauge', 'chart', 'year', 'cats'].includes(out.dashView)) out.dashView = 'gauge';
   if (!['month', 'year'].includes(out.catScope)) out.catScope = 'month';
   return out;

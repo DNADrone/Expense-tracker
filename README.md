@@ -101,6 +101,10 @@ tests/        node:test suites per phase + ui/smoke.mjs
   jar), each in a random variant, then a summary with Undo.
 - **Pace badge:** on the budget gauge, a small animation shows whether spending sped up or slowed down since
   yesterday; which of the four animations it uses changes every day.
+- **Little visitors:** tiny animals (cute normally, spooky in alarm mode) wander across now and then. Appearance ›
+  Little visitors sets how often: Rarely (5–10 min), Sometimes (2–4 min, default), Often (about once a minute) or
+  Lots (20–40 s). Each has its own gait and extras (squeaks, tweets, a waving cat, a ribbit, a bouncing hedgehog ball);
+  tapping one makes it leap away in a puff of dust.
 - **Low-savings warning:** when the month-end projection leaves less than a chosen share of the month's income
   (5–25%, 10% by default; switch and level in Settings), the jar card shows a trembling coin stack with a warning
   sign, the jar marks where the water is heading, and a line says what will be left.

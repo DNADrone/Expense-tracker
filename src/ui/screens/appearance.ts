@@ -1,11 +1,15 @@
-import { DEFAULT_PREFS, type Preferences } from '../../core/schema.js';
+import { DEFAULT_PREFS, type Preferences, type VisitorFreq } from '../../core/schema.js';
+import { visitorsChanged } from '../visitors.js';
 import { App, segmented, switchControl, topBar } from '../app.js';
 import { h, icon, ICONS, type Child } from '../h.js';
 import { ACCENT_PRESETS, FONTS, readableAccent, TONES, isDark } from '../theme.js';
 
 export function appearanceScreen(app: App): Child {
   const p = app.repo.prefs;
-  const set = (patch: Partial<Preferences>) => app.act(() => app.repo.setPrefs(patch));
+  const set = (patch: Partial<Preferences>) => {
+    void app.act(() => app.repo.setPrefs(patch));
+    if ('visitorFreq' in patch || 'visitors' in patch) visitorsChanged();
+  };
   const dark = isDark(p, app.systemDark);
   const custom = !ACCENT_PRESETS.some((a) => a.hex.toLowerCase() === p.accent.toLowerCase());
   const adjusted = readableAccent(p.accent).adjusted;
@@ -67,5 +71,16 @@ export function appearanceScreen(app: App): Child {
       h('div', { style: { flex: '1', minWidth: '0' } }, h('span', { style: { display: 'block', fontWeight: '600' } }, 'Visitors'),
         h('span', { class: 'tiny muted' }, 'Now and then a tiny animal wanders across the screen (spooky ones when spending is above income). Tap one to shoo it. Off when your phone is set to reduce motion.')),
       switchControl('Visitors', p.visitors, (v) => set({ visitors: v }))),
+    p.visitors ? h('div', { class: 'stack', style: { gap: '6px' } },
+      h('span', { class: 'small', style: { fontWeight: '600' } }, 'How often'),
+      segmented('How often visitors turn up', ([['rare', 'Rarely'], ['sometimes', 'Sometimes'], ['often', 'Often'], ['lots', 'Lots']] as const).map(([v, l]) => ({ value: v, label: l })), p.visitorFreq, (v) => set({ visitorFreq: v })),
+      h('p', { class: 'tiny muted', style: { margin: 0 } }, VISITOR_HINT[p.visitorFreq])) : null,
     h('p', { class: 'tiny muted', style: { margin: '8px 0 0' } }, 'Changes apply straight away and are saved to OneDrive, so your phone and laptop look the same.'));
 }
+
+const VISITOR_HINT: Record<VisitorFreq, string> = {
+  rare: 'About every 5 to 10 minutes.',
+  sometimes: 'About every 2 to 4 minutes.',
+  often: 'About once a minute.',
+  lots: 'Every 20 to 40 seconds, a little parade.',
+};
